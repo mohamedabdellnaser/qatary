@@ -5,3 +5,10 @@ android/.build/
 *.p12
 *.pem
 data/
+
+# generated
+net.js
+android/out/
+android/.build/
+shots/
+data/

@@ -37,4 +37,14 @@ const sh=sim('طنطا','بنها',10,{});ok(true,'reverse direction route ran '
 {const al=new Alarm();al.arm(10);let f=null;for(let i=0;i<4;i++)f=al.eval({rem:1200,eta:null,quality:'good'},i*3000)||f;ok(!!f,'stopped train within 1.5 km fires')}
 {const al=new Alarm();al.arm(10);let f=null;for(let i=0;i<6;i++)f=al.eval({rem:20000,eta:null,quality:'good'},i*3000)||f;ok(!f,'stopped train far away does not fire')}
 {const al=new Alarm();al.arm(10);let f=al.eval({rem:3000,eta:100,quality:'good'},0);ok(!f,'single glitchy reading does not fire');f=al.eval({rem:99000,eta:3000,quality:'good'},3000);ok(!f&&al.hits===0,'glitch resets')}
+// v1.0 data fixes: stations added / Arabic names completed
+for(const n of ['أرمنت','أبو تيج','صدفا','القوصية','الواسطى','أبو حمص','إكينجي مريوط','فرشوط','دمريس','هيكل','الجباسات','باريس','الحمام','صوان']){
+  ok(!!find(n),'station exists: '+n);
+}
+ok(net.S.every(s=>s.ar),'every station has an Arabic name ('+net.S.length+' stations)');
+ok(net.S.every(s=>s.d<=600),'every station within 600 m of the line (max d='+Math.max(...net.S.map(s=>s.d))+')');
+for(const [a,b,exp] of [['الأقصر','أرمنت',[10,25]],['أرمنت','إسنا',[30,45]],['أسيوط','أبو تيج',[18,30]],['ديروط','القوصية',[8,18]],['الجيزة','الواسطى',[70,90]]]){
+  try{const r=path(a,b);const km=r?r.dist/1000:null;ok(r&&km>=exp[0]&&km<=exp[1],`${a}→${b} ${km&&km.toFixed(0)} km (exp ${exp})`)}catch(e){ok(false,`${a}→${b} error ${e.message}`)}
+}
+chk('alarm to new station أرمنت',sim('الأقصر','أرمنت',5,{speed:25}),5,1);
 console.log(fails?'FAILURES '+fails:'ALL PASS');
