@@ -20,7 +20,8 @@ public class TripService extends Service implements LocationListener {
     static volatile String name = "";
     static volatile int minutes = 10;
     static volatile double dLat, dLon;
-    static volatile boolean armed = false, fired = false;
+    static volatile boolean armed = false, fired = false, arrivedN = false;
+    private int aHits = 0;
     static volatile long lastTick = 0;
     private static MediaPlayer player;
     private static Vibrator vib;
@@ -28,7 +29,8 @@ public class TripService extends Service implements LocationListener {
     private PowerManager.WakeLock wl;
     private float speed = 0f; private int hits = 0;
     static final String CH_TRIP = "trip", CH_ALARM = "alarm";
-    static final int ID_TRIP = 1, ID_ALARM = 2;
+    static final int ID_TRIP = 1, ID_ALARM = 2, ID_ARRIVE = 3;
+    static final String CH_ARRIVE = "arrive";
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -53,6 +55,9 @@ public class TripService extends Service implements LocationListener {
         NotificationChannel a = new NotificationChannel(CH_ALARM, "تنبيه الوصول", NotificationManager.IMPORTANCE_HIGH);
         a.setSound(null, null); a.enableVibration(false); a.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(a);
+        NotificationChannel v = new NotificationChannel(CH_ARRIVE, "الوصول", NotificationManager.IMPORTANCE_HIGH);
+        v.enableVibration(true); v.setVibrationPattern(new long[]{0, 500, 200, 500}); v.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(v);
     }
 
     static PendingIntent open(Context c, boolean alarm) {
@@ -75,6 +80,12 @@ public class TripService extends Service implements LocationListener {
 
     @Override public void onLocationChanged(Location l) {
         MainActivity u = ui; if (u != null) u.deliver(l);
+        // arrival fallback: page not ticking (web view throttled) and within 300 m of the stop, twice
+        if (armed && !arrivedN && System.currentTimeMillis() - lastTick >= 25000 && !(l.hasAccuracy() && l.getAccuracy() > 100)) {
+            float[] ar = new float[1]; Location.distanceBetween(l.getLatitude(), l.getLongitude(), dLat, dLon, ar);
+            aHits = ar[0] <= 300f ? aHits + 1 : 0;
+            if (aHits >= 2) { arrive(this, name, ""); MainActivity u3 = ui; if (u3 != null) u3.js("window.__nativeArrived&&window.__nativeArrived()"); }
+        }
         // fallback: only when the page has not ticked for 25 s
         if (!armed || fired) return;
         if (System.currentTimeMillis() - lastTick < 25000) { hits = 0; return; }
@@ -108,6 +119,22 @@ public class TripService extends Service implements LocationListener {
         try { vib = (Vibrator) c.getSystemService(VIBRATOR_SERVICE); vib.vibrate(new long[]{0, 700, 300, 700, 300, 1000}, 0); } catch (Exception e) { }
         MainActivity u2 = ui; if (u2 != null) u2.alarmUi();
         new Handler(Looper.getMainLooper()).postDelayed(new Runnable() { public void run() { stopSound(); } }, 90000);
+    }
+
+    static synchronized void arrive(Context c, String nm, String detail) {
+        if (arrivedN) return;
+        arrivedN = true; armed = false;
+        stopSound();
+        makeChannels(c);
+        String t = new java.text.SimpleDateFormat("h:mm a", new java.util.Locale("ar", "EG")).format(new java.util.Date());
+        String txt = "الحمد لله على السلامة، وسفر سعيد، وشكراً إنك استخدمت قطاري\nصُنع بواسطة محمد عبدالناصر";
+        Notification n = builder(c, CH_ARRIVE).setSmallIcon(android.R.drawable.ic_dialog_map).setContentTitle("وصلت محطة " + nm + " · " + t)
+                .setContentText(txt).setStyle(new Notification.BigTextStyle().bigText(txt)).setCategory(Notification.CATEGORY_MESSAGE)
+                .setPriority(Notification.PRIORITY_MAX).setDefaults(Notification.DEFAULT_SOUND | Notification.DEFAULT_VIBRATE).setAutoCancel(true)
+                .setContentIntent(open(c, false)).build();
+        ((NotificationManager) c.getSystemService(NOTIFICATION_SERVICE)).notify(ID_ARRIVE, n);
+        try { Vibrator vb = (Vibrator) c.getSystemService(VIBRATOR_SERVICE); vb.vibrate(new long[]{0, 500, 200, 500}, -1); } catch (Exception e) { }
+        refresh();
     }
 
     static synchronized void stopSound() {

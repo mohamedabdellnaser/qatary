@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void arm(String name, int minutes, double lat, double lon) {
             TripService.name = name; TripService.minutes = minutes; TripService.dLat = lat; TripService.dLon = lon;
-            TripService.fired = false; TripService.armed = true; TripService.lastTick = System.currentTimeMillis();
+            TripService.fired = false; TripService.arrivedN = false; TripService.armed = true; TripService.lastTick = System.currentTimeMillis();
             TripService.refresh();
         }
         @JavascriptInterface public void disarm() { TripService.armed = false; TripService.refresh(); }
@@ -122,6 +122,9 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void fire(String name, int remM, int etaMin) {
             if (TripService.inst != null) TripService.fire(TripService.inst, name, remM, etaMin);
             else TripService.fire(MainActivity.this, name, remM, etaMin);
+        }
+        @JavascriptInterface public void arrived(String name, String detail) {
+            TripService.arrive(TripService.inst != null ? TripService.inst : MainActivity.this, name, detail);
         }
         @JavascriptInterface public void stopAlarm() { TripService.stopSound(); }
     }
