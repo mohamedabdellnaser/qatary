@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="قطاري Qatary">
+  <rect width="512" height="512" rx="110" fill="#0B5D52"/>
+  <rect x="14" y="14" width="484" height="484" rx="100" fill="none" stroke="#E3C57C" stroke-width="6" opacity=".55"/>
+  <!-- train front -->
+  <path d="M156 356V196a48 48 0 0 1 48-48h104a48 48 0 0 1 48 48v160l-42-34-58 34-58-34z" fill="#F7F1DF"/>
+  <rect x="186" y="196" width="140" height="56" rx="16" fill="#0B5D52"/>
+  <circle cx="216" cy="292" r="17" fill="#0B5D52"/>
+  <circle cx="296" cy="292" r="17" fill="#0B5D52"/>
+  <!-- rails -->
+  <path d="M188 404l-28 44M324 404l28 44M176 424h160" stroke="#E3C57C" stroke-width="18" stroke-linecap="round" fill="none"/>
+  <!-- wordmark -->
+  <text x="256" y="478" text-anchor="middle" font-family="Cairo, sans-serif" font-size="44" font-weight="900" fill="#F7F1DF">قطاري</text>
+</svg>
