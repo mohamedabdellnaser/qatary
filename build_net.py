@@ -1,5 +1,6 @@
-import json,math,collections,re
-S=json.load(open('/tmp/tc/stations.json'))['elements'];W=json.load(open('/tmp/tc/rails.json'))['elements']
+import json,math,collections,re,os
+RAW=os.environ.get('RAW_DIR','data')  # run tools/fetch_osm.py first
+S=json.load(open(os.path.join(RAW,'stations.json')))['elements'];W=json.load(open(os.path.join(RAW,'rails.json')))['elements']
 def mx(lat,lon): return ((lon-31)*math.cos(math.radians(27))*111320,(lat-27)*110540)
 def hav(a,b): return math.hypot(*[x-y for x,y in zip(mx(*a),mx(*b))])
 cnt=collections.Counter()
@@ -62,8 +63,11 @@ def snap(lat,lon):
     return best
 # speed: grid prefilter
 minlat=min(n[0] for n in nodes)
-td=open('/downloads/x/assets/www/data.js').read();OLDL=json.loads(td[td.index('{'):td.rindex('}')+1])['stations']
-OLD={int(o['src'].split(':')[1]):o for o in OLDL if o['src'].startswith('osm:') and o['src'][4:].isdigit()}
+# optional: names from the earlier hand-curated station list (not in this repo). Set OLD_DATA_JS to a data.js file to use it.
+OLD={}
+if os.environ.get('OLD_DATA_JS') and os.path.exists(os.environ['OLD_DATA_JS']):
+    td=open(os.environ['OLD_DATA_JS'],encoding='utf-8').read();OLDL=json.loads(td[td.index('{'):td.rindex('}')+1])['stations']
+    OLD={int(o['src'].split(':')[1]):o for o in OLDL if o['src'].startswith('osm:') and o['src'][4:].isdigit()}
 st=[];skipped=collections.Counter()
 for s in S:
     t=s['tags']
