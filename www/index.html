@@ -56,6 +56,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Cairo,system-ui,sans-
 .cta{margin:14px 20px 0;border:0;border-radius:16px;font:inherit;font-weight:800;font-size:18px;padding:15px;width:calc(100% - 40px);color:#fff;background:linear-gradient(135deg,#0B5D52,#12806F);box-shadow:0 8px 18px rgba(11,93,82,.3)}
 .cta.ghost{background:#EEF2F3;color:var(--brand);box-shadow:none;margin-top:10px;font-size:16px}
 .hello h2{margin:6px 0 2px;font-size:28px;font-weight:900;color:var(--brand)}.hello p{margin:0;color:var(--mut);font-size:14.5px;font-weight:600}
+.sig{font-size:11.5px;font-weight:700;color:#8a98a1;text-align:center;padding:6px 0 10px;letter-spacing:.2px}
 .attr{font-size:11px;color:#6b7a84;padding:8px 20px;text-align:center}
 .attr button,.alink{background:none;border:0;font:inherit;color:var(--brand);text-decoration:underline;cursor:pointer;padding:0}
 .alink{display:block;margin:8px auto 0;font-size:12px}
@@ -103,6 +104,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Cairo,system-ui,sans-
 <button class="fab" id="fabC" style="display:none;bottom:340px" aria-label="وسّط"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
 <button class="fab" id="fabP" style="display:none;bottom:394px">+</button>
 <button class="fab" id="fabM" style="display:none;bottom:448px">−</button>
+<button class="fab" id="fabA" style="display:none;bottom:502px;font-size:11px;line-height:1.1;font-weight:900;color:#0B5D52" aria-label="كل الخريطة">كل<br>الخط</button>
 
 <div class="sheet" id="sheet" style="--h:300px;display:none">
  <div class="handle" id="handle"><b></b></div>
@@ -111,12 +113,13 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Cairo,system-ui,sans-
    <div class="stats"><div class="stat"><div class="k">المسافة</div><div class="v" id="dist">—</div></div><div class="stat"><div class="k">الوصول بعد حوالي</div><div class="v" id="eta">—</div></div><div class="stat"><div class="k">السرعة</div><div class="v" id="spd">—</div></div></div></div>
   <button class="dest" id="destBtn"><svg viewBox="0 0 24 24" id="destIcon"></svg><div class="t"><div id="destT">—</div><div class="s" id="destS">—</div></div></button>
   <div class="warnb" id="gpsNote" style="display:none"></div>
+  <div class="sig" style="position:absolute;top:-26px;left:16px;right:auto;text-align:left;padding:0;pointer-events:none;color:#4f5d66;text-shadow:0 0 5px #fff,0 0 5px #fff,0 0 3px #fff">صُنع بواسطة محمد عبدالناصر</div>
  </div>
  <div id="more" style="display:none;flex-direction:column;flex:1;min-height:0"><div class="list" id="list"></div><div class="attr" id="attr"></div></div>
 </div>
 
 <div id="setup">
- <div class="sh"><h1>قطاري</h1><p>اختار المحطة اللي هتنزل فيها الأول، وهنصحّيك قبل ما توصل.</p>
+ <div class="sh"><h1>قطاري</h1><p>اختار المحطة اللي هتنزل فيها الأول، وهنصحّيك قبل ما توصل.</p><div class="sig" style="padding:0 0 6px">صُنع بواسطة محمد عبدالناصر</div>
   <input class="srch" id="q" type="search" placeholder="ابحث عن محطة النزول… (مثلاً: أسيوط، دمنهور)" autocomplete="off"></div>
  <div class="chips" id="chips"></div>
  <div id="slist"></div>
@@ -131,6 +134,10 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Cairo,system-ui,sans-
 </div>
 <div class="ov" id="ovNote"><div class="ovc"><h3>قبل ما تبدأ</h3><p>الأرقام تقديرية من الـ GPS. المحطة اللي بتظهر هي أقرب محطة جاية على الخط، وممكن القطر ما يقفش فيها. التنبيه مساعد وبس: ما تعتمدش عليه لوحده، وخلّي بالك من إعلانات القطر وسؤال الركاب.</p><p>لازم تسمح للتطبيق بالموقع الدقيق والإشعارات، وتشغّل GPS، وتسيب التطبيق شغال.</p><button class="cta" id="noteOk">تمام</button></div></div>
 <div class="ov" id="ovAbout"><div class="ovc"><h3>عن قطاري</h3><p>الخريطة والمحطات بتشتغل بدون إنترنت. الموقع بيتحسب على الموبايل ومش بيتبعت لأي حد.</p><p>بيانات الخطوط والمحطات: © مساهمو OpenStreetMap (openstreetmap.org/copyright)، مرخّصة بـ ODbL. المحطات اللي مالهاش اسم في OSM مش موجودة في التطبيق، وبعض المحطات مواقعها تقريبية.</p><button class="cta" id="aboutOk">تمام</button></div></div>
+<div class="ov" id="ovArrive"><div class="ovc" style="text-align:center"><div class="big">🚉✨</div><h3 id="arH">وصلت</h3>
+ <div style="display:flex;gap:10px;margin:12px 0"><div class="stat" style="flex:1"><div class="k">وقت الوصول</div><div class="v" id="arT">—</div></div><div class="stat" style="flex:1"><div class="k">مدة الرحلة</div><div class="v" id="arD">—</div></div></div>
+ <p id="arP"></p><div class="sig" style="padding:2px 0 8px">صُنع بواسطة محمد عبدالناصر</div>
+ <button class="cta" id="arNew">رحلة جديدة</button><button class="cta ghost" id="arOk" style="margin-top:8px">تمام</button></div></div>
 <div class="ov ovA" id="ovAlarm"><div class="ovc"><div class="big">🚆🔔</div><h3 id="alH">قربت!</h3><p id="alP"></p><button class="cta" id="alStop">تمام، سكّت المنبه</button></div></div>
 <script src="net.js"></script><script src="core2.js"></script>
 <script>
@@ -138,7 +145,7 @@ const NETD=NET,QC=QCore,net=new QC.Net(NETD),tr=new QC.Tracker(net),al=new QC.Al
 const $=id=>document.getElementById(id);
 const nf=n=>Number(n).toLocaleString('ar-EG');
 const NATIVE=!!window.AndroidGPS;
-let mode='setup',destId=null,minutes=10,simNow=null,sheetState=0,watchId=null,userZoom=1,alarmShown=false,lastNoFix=0,boardRem=null,gpsStarted=false;
+let arrived=false,arrCnt=0,minRem=1e9,tripT0=null,free=null,fitState=0,mode='setup',destId=null,minutes=10,simNow=null,sheetState=0,watchId=null,userZoom=1,alarmShown=false,lastNoFix=0,boardRem=null,gpsStarted=false;
 try{const m=+localStorage.getItem('qMin');if(m>=1&&m<=120)minutes=m}catch(e){}
 const now=()=>simNow!=null?simNow:Date.now();
 // ---------- search ----------
@@ -172,7 +179,7 @@ function sheetH(){const v=HS[sheetState];return v<0?innerHeight+v:v}
 function setSheet(i){sheetState=i;const live=mode==='live';$('more').style.display=i===1?'flex':'none';document.querySelectorAll('.stats,.warnb').forEach(x=>{if(x.classList.contains('stats'))x.style.display=i===1?'none':'flex'});
   $('sheet').style.display=live?'flex':'none';$('topw').style.display=live?'block':'none';
   const h=sheetH();$('sheet').style.setProperty('--h',h+'px');
-  ['fabC','fabP','fabM'].forEach((id,k)=>{$(id).style.bottom=`calc(${h}px + ${14+54*k}px)`;$(id).style.display=live&&i===0?'flex':'none'});
+  ['fabC','fabP','fabM','fabA'].forEach((id,k)=>{$(id).style.bottom=`calc(${h}px + ${14+54*k}px)`;$(id).style.display=live&&i===0?'flex':'none'});
   if(i===1&&st)renderRoute();dirty=true}
 $('handle').onclick=()=>setSheet(sheetState===1?0:1);
 $('destBtn').onclick=()=>setSheet(sheetState===1?0:1);
@@ -207,8 +214,27 @@ function update(){
   // alarm
   if(NATIVE){try{AndroidGPS.tick()}catch(e){}}
   const ev=al.eval(st,now());if(ev)fireAlarm(ev);
+  if(st.hasPos&&tripT0==null)tripT0=Date.now();
+  if(!arrived&&al.armed&&st.hasPos){
+    if(st.rem!=null&&st.quality!=='lost'){minRem=Math.min(minRem,st.rem);arrCnt=st.rem<=300?arrCnt+1:0}
+    if(arrCnt>=2)doArrive(false);
+    else if(st.reverse&&minRem<2500)doArrive(true)}
   if(sheetState===1&&Math.random()<.2)renderRoute();
   dirty=true}
+const CLOSE=['الحمد لله على السلامة، وسفر سعيد، وشكراً إنك استخدمت قطاري'];
+function doArrive(passed){if(arrived||destId==null)return;arrived=true;al.fired=true;const s=S[destId];
+  const tm=new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
+  const dur=tripT0?Math.max(1,Math.round((Date.now()-tripT0)/60000)):null;
+  const ds=dur==null?'':dur<60?nf(dur)+' دقيقة':nf(Math.floor(dur/60))+' ساعة'+(dur%60?' و'+nf(dur%60)+' دقيقة':'');
+  $('arH').textContent='وصلت '+label(s);
+  $('arT').textContent=tm;$('arD').textContent=ds||'—';
+  $('arP').textContent=passed?'شكلك عديت المحطة. لو لسه ماوصلتش اختار محطة تانية.':CLOSE[Math.floor(Math.random()*CLOSE.length)];
+  $('ovAlarm').classList.remove('show');webBeep(false);if(navigator.vibrate)navigator.vibrate([400,200,400]);
+  $('ovArrive').classList.add('show');
+  if(NATIVE){try{AndroidGPS.arrived(label(s),ds?'الرحلة '+ds:'')}catch(e){}}}
+window.__nativeArrived=()=>{if(!arrived&&mode==='live'&&destId!=null)doArrive(false)};
+$('arOk').onclick=()=>$('ovArrive').classList.remove('show');
+$('arNew').onclick=()=>{$('ovArrive').classList.remove('show');openSetup()};
 function fireAlarm(ev){const s=S[destId];const eta=ev.etaMin!=null?Math.max(1,Math.round(ev.etaMin)):null;
   $('alH').textContent='قربت من '+label(s)+'!';$('alP').textContent=`فاضل حوالي ${eta!=null?nf(eta)+' دقيقة':''} (${nf((ev.rem/1000).toFixed(1))} كم). جهّز حاجتك.`;
   $('ovAlarm').classList.add('show');alarmShown=true;
@@ -222,7 +248,7 @@ function renderRoute(){const el=$('list');el.innerHTML='';if(!st||!tr.stAhead)re
     const e=tr.eta(x.d);r.innerHTML=`<span class=dot></span><div class=n>${label(s)}${s.approx?' ~':''}<small>${st.next===s?'أقرب محطة جاية':(s.id===destId?'محطة النزول':'')}</small></div><div class=r>${nf((x.d/1000).toFixed(x.d<10000?1:0))} كم${e?`<small>${clock(e)}</small>`:''}</div>`;
     r.onclick=()=>{if(s.id!==destId){changeDest(s.id)}};el.appendChild(r)});
   if(!el.childElementCount)el.innerHTML='<div class="attr" style="padding:24px">القايمة هتظهر أول ما نحدد مكانك على الخط.</div>'}
-function changeDest(id){destId=id;tr.setDest(id);al.arm(minutes);alarmShown=false;boardRem=null;routeKey='';applyAlarmCfg();update();setSheet(0)}
+function changeDest(id){destId=id;tr.setDest(id);al.arm(minutes);alarmShown=false;arrived=false;arrCnt=0;minRem=1e9;tripT0=null;boardRem=null;routeKey='';applyAlarmCfg();update();setSheet(0)}
 $('alChip').onclick=openSetup;
 function openSetup(){$('setup').style.display='flex';$('go').textContent=mode==='live'?'تحديث المحطة والتنبيه':'ابدأ الرحلة وفعّل التنبيه';renderChips();renderList();renderMin()}
 // ---------- map ----------
@@ -234,17 +260,81 @@ function curPt(){return st&&st.hasPos&&tr.pos?net.pointAt(tr.pos.e,tr.pos.o):nul
 function aheadPts(d){ // point d meters ahead along route
   if(!routePts)return null;let acc=0;for(let i=1;i<routePts.length;i++){const l=Math.hypot(routePts[i][0]-routePts[i-1][0],routePts[i][1]-routePts[i-1][1]);if(acc+l>=d){const t=(d-acc)/(l||1);return [routePts[i-1][0]+t*(routePts[i][0]-routePts[i-1][0]),routePts[i-1][1]+t*(routePts[i][1]-routePts[i-1][1])]}acc+=l}return routePts[routePts.length-1]}
 function targetCam(){const p=curPt(),anchorY=Math.max(120,Math.min(H*.62,(H-sheetH())*0.72+40));
+  if(free&&mode==='live')return {x:free.x,y:free.y,s:free.s,rot:free.rot,ay:free.ay};
   if(!p){const x=net.nodes.map(n=>n[0]),y=net.nodes.map(n=>n[1]);let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;for(let i=0;i<x.length;i++){x0=Math.min(x0,x[i]);x1=Math.max(x1,x[i]);y0=Math.min(y0,y[i]);y1=Math.max(y1,y[i])}
     const top=170,bot=H-sheetH()-30;return {x:(x0+x1)/2,y:(y0+y1)/2,s:Math.min((bot-top)/(y1-y0),(W-40)/(x1-x0)),rot:0,ay:(top+bot)/2}}
   let span=st.distNext!=null?Math.max(3500,Math.min(60000,st.distNext*1.25)):14000;if(st.rem!=null)span=Math.max(span,Math.min(60000,Math.min(st.rem,span*1.8)));
   const s=anchorY*0.82/span/userZoom,fp=aheadPts(600),rot=fp?-bearing(p,fp):0;return {x:p[0],y:p[1],s,rot,ay:anchorY}}
-function frame(){requestAnimationFrame(frame);const t=targetCam(),k=cam.init?0.12:1;cam.init=true;
+function frame(){requestAnimationFrame(frame);const t=targetCam(),k=(cam.init&&!(free&&mode==='live'))?0.12:1;cam.init=true;
   const dr=((t.rot-cam.rot+Math.PI*3)%(Math.PI*2))-Math.PI;
   const nx=cam.x+(t.x-cam.x)*k,ny=cam.y+(t.y-cam.y)*k,ns=Math.exp(Math.log(cam.s)+(Math.log(t.s)-Math.log(cam.s))*k),nr=cam.rot+dr*k,nay=cam.ay+(t.ay-cam.ay)*k;
   if(Math.abs(nx-cam.x)+Math.abs(ny-cam.y)>0.5||Math.abs(ns-cam.s)>1e-9||Math.abs(nr-cam.rot)>1e-4||Math.abs(nay-cam.ay)>.2||dirty||mode==='live'){cam={x:nx,y:ny,s:ns,rot:nr,ay:nay,init:true};if(mode==='live')draw();dirty=false}}
 function toScreen(p){const dx=p[0]-cam.x,dy=p[1]-cam.y,c=Math.cos(cam.rot),s=Math.sin(cam.rot);return [W/2+(dx*c-dy*s)*cam.s,cam.ay-(dx*s+dy*c)*cam.s]}
 function path(pts){ctx.beginPath();for(let i=0;i<pts.length;i++){const q=toScreen(pts[i]);if(i)ctx.lineTo(q[0],q[1]);else ctx.moveTo(q[0],q[1])}}
 function visible(bb){const r=Math.hypot(W,H)/cam.s*0.6,dx=Math.max(bb[0]-cam.x-r,0,cam.x-bb[2]-r),dy=Math.max(bb[1]-cam.y-r,0,cam.y-bb[3]-r);return dx===0&&dy===0}
+// ---------- governorate capitals ----------
+const CAPDEF={ // osm station id: [governorate, icon key]
+ 271864421:['القاهرة','cairo'],
+ 1466334348:['الجيزة','giza'],
+ 1125997846:['الإسكندرية','alex'],
+ 1019565539:['الدقهلية','mansoura'],
+ 1022251311:['البحيرة','damanhur'],
+ 1022171353:['الفيوم','fayoum'],
+ 4723141800:['الغربية','tanta'],
+ 1018510154:['الإسماعيلية','ismailia'],
+ 1024943367:['المنوفية','menoufia'],
+ 1022358058:['المنيا','minya'],
+ 1029624589:['القليوبية','qalyubia'],
+ 1144106978:['الوادي الجديد','newvalley'],
+ 2555058697:['السويس','suez'],
+ 321239620:['أسوان','aswan'],
+ 520514464:['أسيوط','assiut'],
+ 520515246:['بني سويف','benisuef'],
+ 10632775799:['بورسعيد','portsaid'],
+ 1020478764:['دمياط','damietta'],
+ 1022196175:['الشرقية','sharqia'],
+ 1024972031:['كفر الشيخ','kafrelsheikh'],
+ 1889476237:['مطروح','matrouh'],
+ 1018818485:['الأقصر','luxor'],
+ 520513717:['قنا','qena'],
+ 3605745438:['سوهاج','sohag']
+};
+const CAPG={};for(const s of S){const c=CAPDEF[s.osm];if(c)CAPG[s.id]=c}
+const ICONS={
+ cairo:[['f','M12 4.4c-3.6 0-5.9 3.2-5.9 6.1h11.8c0-2.9-2.3-6.1-5.9-6.1Z'],['f','M6.3 10.5h11.4v9.1H6.3Z'],['f','M2.4 7.2h1.9v12.4H2.4Z'],['f','M19.7 7.2h1.9v12.4h-1.9Z'],['f','M3.35 5.4a1.2 1.2 0 1 0 .01 0Z'],['f','M20.65 5.4a1.2 1.2 0 1 0 .01 0Z'],['s','M1.6 20.4h20.8',2]],
+ giza:[['f','M12 5 21 18.6H3Z'],['f','M4 11.6 7.4 18.6H1Z'],['s','M1.4 20.4h21.2',2]],
+ alex:[['f','M11.3 6.2C9.4 4.9 6.4 4.9 4.2 5.9v12.9c2.2-1 5.2-1 7.1.2Z'],['f','M12.7 6.2c1.9-1.3 4.9-1.3 7.1-.3v12.9c-2.2-1-5.2-1-7.1.2Z']],
+ mansoura:[['f','M2.4 14.4h19.2v2.2H2.4Z'],['s','M6 21V7.6M18 21V7.6',2.4],['s','M6 7.8 12 14.4 18 7.8',2]],
+ hurghada:[['f','M3 12c0-3.6 4-5.6 8-5.6 4.6 0 8 2.6 8 5.6s-3.4 5.6-8 5.6C7 17.6 3 15.6 3 12Z'],['f','M19 12l3.6-4.6v9.2Z']],
+ damanhur:[['s','M12 21.4V6',2.2],['s','M12 9.2c-2.6 0-4.2 1.8-4.7 3.9M12 9.2c2.6 0 4.2 1.8 4.7 3.9M12 14.4c-2.6 0-4.2 1.8-4.7 3.9M12 14.4c2.6 0 4.2 1.8 4.7 3.9',2.2],['s','M12 6.2C10.6 4.6 10.6 3 12 2.2c1.4.8 1.4 2.4 0 4Z',2.2]],
+ fayoum:[['f','M3 5.6h18v3.2H3Z'],['s','M6.6 8.8v10.6M12 8.8v12M17.4 8.8v10.6',2.4],['s','M4.4 21c1.4-1.2 3.4-1.2 4.8 0M14.8 21c1.4-1.2 3.4-1.2 4.8 0',1.8]],
+ tanta:[['f','M12 3.4C8.4 3.4 6 7 6 10.6h12C18 7 15.6 3.4 12 3.4Z'],['f','M6 10.6h12V21H6Z'],['f','M18.6 8h2.2v13h-2.2Z'],['f','M18.6 5.2a1.6 1.6 0 1 0 .01 0Z']],
+ ismailia:[['f','M2.6 15h18.8L18.6 20.4H5.4Z'],['f','M7.6 10h7.2v5H7.6Z'],['f','M15.4 6.8h2.6V10h-2.6Z'],['s','M2.6 22.2c1.6-1.2 3.6-1.2 5.2 0M14 22.2c1.6-1.2 3.6-1.2 5.2 0',1.8]],
+ menoufia:[['f','M12 21.6c-1-4.6-1-8.6 0-11.8 1 3.2 1 7.2 0 11.8Z'],['f','M12 11C8 11 5.6 8 5.6 4.4 9.6 4.4 12 7.4 12 11Z'],['f','M12 11c4 0 6.4-3 6.4-6.6C14.4 4.4 12 7.4 12 11Z']],
+ minya:[['f','M9.4 3h5.2v3.2C18 8.5 18 15 14.6 17.6L13.8 21h-3.6L9.4 17.6C6 15 6 8.5 9.4 6.2Z']],
+ qalyubia:[['f','M12 7.4a6.4 6.4 0 1 0 .01 0Z'],['f','M12.2 7.6C12.8 4.6 14.8 3 17.8 3c-.4 3-2.4 4.6-5.6 4.6Z']],
+ newvalley:[['s','M12.4 21.6c-.8-4.6-.8-7.6-.2-10.1',2.2],['s','M12.2 11.5C9.8 9.4 6.4 9.8 3.4 12.6M12.2 11.5c2.4-2.1 5.8-1.7 8.8 1.1M12.2 11.5C10.4 8.4 10.4 5 12.2 2.4M12.2 11.5c1.8-3.1 4.2-5.1 7.2-6.1',2.2]],
+ suez:[['s','M12 3.2a2.2 2.2 0 1 1-.01 0Z',2.2],['s','M12 5.4V21M6.4 9h11.2',2.2],['s','M4 14c0 5 4 7.4 8 7.4s8-2.4 8-7.4',2.4]],
+ aswan:[['f','M11.4 3v12.4H4.4Z'],['f','M3 17.4h18l-3.4 4.2H6.4Z']],
+ assiut:[['f','M3 12h18v3.6H3Z'],['f','M6 6h2v6H6ZM11 6h2v6h-2ZM16 6h2v6h-2Z'],['s','M3 19.4c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0',2.2]],
+ benisuef:[['f','M4.6 3.6h14.8V7.4H4.6ZM4.6 16.6h14.8v3.8H4.6Z'],['f','M7.4 7.4h9.2v9.2H7.4Z'],['s','M16.6 10.2c3.6 0 3.6 4.4 0 4.4',2]],
+ portsaid:[['f','M9 21 10.4 8.4h3.2L15 21Z'],['f','M9.2 5h5.6v3.4H9.2Z'],['s','M12 1.8v2.6M7.8 3.6 9.4 5.2M16.2 3.6 14.6 5.2',2]],
+ damietta:[['f','M7 3.4h2.6V14H7Z'],['f','M7 11.4h11V14.4H7Z'],['f','M8.4 14.4h1.8V21H8.4ZM15.6 14.4h1.8V21h-1.8Z']],
+ sharqia:[['f','M6.2 9 7.6 3.4 11.2 6.4c.5-.1 1.1-.1 1.6 0L16.4 3.4 17.8 9c.7 1 1 2 1 3.5C18.8 17.4 15.7 21 12 21s-6.8-3.6-6.8-8.5c0-1.5.3-2.5 1-3.5Z'],['fw','M9.6 11.6a1 1 0 1 0 .01 0ZM13.4 11.6a1 1 0 1 0 .01 0Z']],
+ kafrelsheikh:[['f','M3 12h18c0 5.4-4 9-9 9s-9-3.6-9-9Z'],['s','M8 8.2c0-2 1.2-3.6 2.4-4M12 7.4c0-2 1-3.6 2.2-4.2M15.6 8.6c.3-1.4 1.1-2.4 2-2.9',2]],
+ matrouh:[['f','M12 4C6.4 4 2.4 8.6 2.4 12h19.2C21.6 8.6 17.6 4 12 4Z'],['s','M12 12v9M12 21c0 1 1.6 1 1.6 0',2.2]],
+ luxor:[['f','M3 8.2 12 3l9 5.2Z'],['f','M4 9.4h16V12H4Z'],['f','M5.4 12v7H8v-7ZM10.7 12v7h2.6v-7ZM16 12v7h2.6v-7Z'],['f','M3 19h18v2.6H3Z']],
+ qena:[['f','M12 2.4l2.6 6.7 7 .4-5.4 4.4 1.7 6.8L12 17l-5.9 3.7 1.7-6.8L2.4 9.5l7-.4Z']],
+ sohag:[['f','M12 2 15 6.6 14.4 20.8H9.6L9 6.6Z'],['f','M6.6 20.8h10.8v1.8H6.6Z']]
+};
+function icon(key,cx,cy,sz,col){
+  const g=ICONS[key];if(!g)return;
+  ctx.save();ctx.translate(cx,cy);ctx.scale(sz/12,sz/12);ctx.translate(-12,-12);
+  for(const op of g){const q=new Path2D(op[1]);
+    if(op[0]==='s'){ctx.strokeStyle=col;ctx.lineWidth=op[2]||2.2;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke(q)}
+    else{ctx.fillStyle=op[0]==='fw'?'#fff':col;ctx.fill(q)}}
+  ctx.restore();
+}
 function draw(){
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.direction='ltr';ctx.textAlign='left';ctx.fillStyle='#EFE8D8';ctx.fillRect(0,0,W,H);
   const g=ctx.createRadialGradient(W/2,H/2,H*.2,W/2,H/2,H*.8);g.addColorStop(0,'rgba(255,250,235,.55)');g.addColorStop(1,'rgba(214,200,170,.35)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
@@ -258,14 +348,22 @@ function draw(){
   const pp=curPt(),puck=pp?toScreen(pp):null;if(puck)placed.push([puck[0]-22,puck[1]-22,puck[0]+22,puck[1]+22]);
   const pk=cam.s*1000,showAll=pk>2.2;
   const onRoute=new Map();if(tr.stAhead)tr.stAhead.forEach(x=>onRoute.set(x.s.id,x));
-  const list=[];for(const s of S){const q=toScreen(s.p);if(q[0]<-40||q[0]>W+40||q[1]<-40||q[1]>H+40)continue;const isD=s.id===destId,isN=st&&st.next===s,rt=onRoute.has(s.id);const pri=isD?0:isN?1:rt?2:3;if(pri===3&&!showAll)continue;list.push({s,q,pri})}
+  const badge=(x,by,key)=>{const r=Math.max(9,Math.min(14,4.5+pk*0.44)),cy=by-13-r;
+    ctx.save();ctx.shadowColor='rgba(18,40,52,.3)';ctx.shadowBlur=6;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,cy,r,0,7);ctx.fill();ctx.restore();
+    ctx.strokeStyle='#16394A';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,cy,r,0,7);ctx.stroke();
+    icon(key,x,cy,r*0.66,'#16394A');placed.push([x-r,cy-r,x+r,cy+r])};
+  const list=[];for(const s of S){const q=toScreen(s.p);if(q[0]<-60||q[0]>W+60||q[1]<-60||q[1]>H+60)continue;const isD=s.id===destId,isN=st&&st.next===s,rt=onRoute.has(s.id),cp=CAPG[s.id];const pri=isD?0:isN?1:cp?2:rt?3:4;if(pri===4&&!showAll)continue;list.push({s,q,pri,cp})}
   list.sort((a,b)=>a.pri-b.pri);let nOther=0;
-  for(const m of list){const s=m.s,[x,y]=m.q,p=m.pri;if(p>=2&&nOther>40)break;
-    if(p>=2){const box=[x-6,y-6,x+6,y+6];if(hit(box))continue;if(p===2&&pk<0.7&&!(tr.stAhead&&tr.stAhead.length&&tr.stAhead[tr.stAhead.length-1].s===s)){}
-    }
-    const ok=lab(label(s)+(s.approx?' ~':''),m.q,{sz:p<=1?15.5:12.5,w:p<=1?900:p===2?700:600,col:p===1?'#0B5D52':p===0?'#7a5600':'#26323B',force:p<=1,off:p<=1?15:11});
+  for(const m of list){const s=m.s,[x,y]=m.q,p=m.pri,cp=m.cp;if(p>=3&&nOther>40)break;
+    if(p===3){const box=[x-6,y-6,x+6,y+6];if(hit(box))continue}
+    if(p===2){const nm=pk>0.9,ok=nm?lab(label(s)+(s.approx?' ~':''),m.q,{sz:pk>4?13.5:12,w:900,col:'#16394A',force:pk>1.8,off:16}):false;
+      const dr=pk>0.9?5.2:4.2;ctx.save();ctx.translate(x,y);ctx.rotate(Math.PI/4);ctx.fillStyle='#16394A';ctx.strokeStyle='#fff';ctx.lineWidth=pk>0.9?2.6:2;ctx.beginPath();ctx.rect(-dr,-dr,dr*2,dr*2);ctx.fill();ctx.stroke();ctx.restore();
+      if(ok&&pk>1.2)badge(x,y,cp[1]);
+      continue}
+    const ok=lab(label(s)+(s.approx?' ~':''),m.q,{sz:p<=1?15.5:12.5,w:p<=1?900:600,col:p===1?'#0B5D52':p===0?'#7a5600':'#26323B',force:p<=1,off:p<=1?15:11});
     if(ok||p<=1){if(p===1){ctx.fillStyle='rgba(11,93,82,.18)';ctx.beginPath();ctx.arc(x,y,17+4*Math.sin(Date.now()/450),0,7);ctx.fill();ctx.fillStyle='#0B5D52';ctx.strokeStyle='#fff';ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.stroke();ctx.fill()}
-      else if(p!==0){ctx.fillStyle='#fff';ctx.strokeStyle=p===2?'#33414D':'#6B7A86';ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.stroke();nOther++}}}
+      else if(p!==0){ctx.fillStyle='#fff';ctx.strokeStyle='#33414D';ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.stroke();nOther++}
+      if(cp&&pk>0.9&&ok)badge(x,y,cp[1])}}
   if(destId!=null){const q=toScreen(S[destId].p);ctx.save();ctx.translate(q[0],q[1]);ctx.fillStyle='#F2A900';ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(-16,-16,-14,-36,0,-36);ctx.bezierCurveTo(14,-36,16,-16,0,0);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(0,-24,5,0,7);ctx.fill();ctx.restore()}
   if(puck){const q=st.quality,col=q==='good'?'#2F6FED':q==='lost'?'#8896A0':'#E08A00';const acc=st.acc!=null&&q!=='lost'?Math.min(60,Math.max(14,st.acc*cam.s)):14;
     ctx.fillStyle=col+'26';ctx.beginPath();ctx.arc(puck[0],puck[1],acc+3*Math.sin(Date.now()/500),0,7);ctx.fill();
@@ -273,7 +371,31 @@ function draw(){
     ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(5,4);ctx.lineTo(0,2);ctx.lineTo(-5,4);ctx.closePath();ctx.fill();ctx.restore()}
   const km=[1,2,5,10,20,50,100].find(v=>v*1000*cam.s>70)||100;ctx.fillStyle='rgba(30,40,48,.7)';ctx.font='700 11px Cairo';ctx.textAlign='left';
   const sw=km*1000*cam.s,sx=W-sw-14,sy=H-sheetH()-16;ctx.fillRect(sx,sy,sw,2);ctx.fillText(nf(km)+' كم',sx,sy-5)}
-$('fabC').onclick=()=>{userZoom=1;dirty=true};$('fabP').onclick=()=>{userZoom=Math.min(8,userZoom*1.6);dirty=true};$('fabM').onclick=()=>{userZoom=Math.max(.15,userZoom/1.6);dirty=true};
+function mapAy(){return Math.max(140,(170+H-sheetH()-30)/2)}
+function enterFree(){if(!free)free={x:cam.x,y:cam.y,s:cam.s,rot:cam.rot,ay:cam.ay};free.ay=cam.ay}
+function s2w(sx,sy){const a=(sx-W/2)/free.s,b=(free.ay-sy)/free.s,c=Math.cos(free.rot),n=Math.sin(free.rot);return [free.x+a*c+b*n,free.y-a*n+b*c]}
+function zoomAt(f,sx,sy){enterFree();const w=s2w(sx,sy);const ns=Math.max(minS(),Math.min(0.12,free.s*f));free.s=ns;const a=(sx-W/2)/ns,b=(free.ay-sy)/ns,c=Math.cos(free.rot),n=Math.sin(free.rot);free.x=w[0]-(a*c+b*n);free.y=w[1]-(-a*n+b*c);dirty=true}
+function bbox(pts){let x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;for(const q of pts){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])}return [x0,y0,x1,y1]}
+function netPts(){return net.nodes}
+function minS(){const b=bbox(netPts());return Math.min((H-200)/(b[3]-b[1]||1),(W-20)/(b[2]-b[0]||1))*0.8}
+function fitTo(pts){enterFree();const b=bbox(pts),top=190,bot=H-sheetH()-40,w=Math.max(b[2]-b[0],2000),h=Math.max(b[3]-b[1],2000);free.rot=0;free.ay=(top+bot)/2;free.s=Math.max(minS(),Math.min(0.05,Math.min((bot-top)/h,(W-60)/w)));free.x=(b[0]+b[2])/2;free.y=(b[1]+b[3])/2;dirty=true}
+$('fabC').onclick=()=>{free=null;userZoom=1;fitState=0;dirty=true};
+$('fabP').onclick=()=>zoomAt(1.6,W/2,mapAy());$('fabM').onclick=()=>zoomAt(1/1.6,W/2,mapAy());
+$('fabA').onclick=()=>{fitState=(fitState+1)%2;const pp=curPt();if(fitState===1&&routePts&&routePts.length>1)fitTo(pp?routePts.concat([pp]):routePts);else{fitTo(netPts());fitState=0;}};
+// touch: drag + pinch on the map
+(()=>{const P=new Map();let lastD=0,lastC=null;
+ cv.style.touchAction='none';
+ const cen=()=>{const a=[...P.values()];return a.length===1?{x:a[0].x,y:a[0].y,d:0}:{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2,d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}};
+ cv.addEventListener('pointerdown',e=>{if(mode!=='live')return;cv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});const c=cen();lastC=c;lastD=c.d});
+ cv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});const c=cen();
+  if(lastC){enterFree();const dx=c.x-lastC.x,dy=c.y-lastC.y;const cs=Math.cos(free.rot),sn=Math.sin(free.rot);
+   const ddx=(dx*cs+(-dy)*sn)/free.s,ddy=(-dx*sn+(-dy)*cs)/free.s;free.x-=ddx;free.y-=ddy;
+   if(P.size>1&&lastD>0&&c.d>0)zoomAt(c.d/lastD,c.x,c.y);dirty=true}
+  lastC=c;lastD=c.d});
+ const up=e=>{P.delete(e.pointerId);if(P.size){const c=cen();lastC=c;lastD=c.d}else{lastC=null;lastD=0}};
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ cv.addEventListener('wheel',e=>{if(mode!=='live')return;e.preventDefault();zoomAt(e.deltaY<0?1.25:0.8,e.clientX,e.clientY)},{passive:false});
+})();
 // ---------- GPS ----------
 window.__nativeFix=(lat,lon,acc,speed,t)=>{tr.update({lat,lon,acc,speed:(speed==null||speed<0)?null:speed,t:Date.now()});update()};
 window.__nativeStatus=c=>{const m={denied:['الموقع مرفوض','لازم تسمح للتطبيق بالموقع الدقيق (Precise location) من إعدادات الهاتف.'],gps_off:['GPS مقفول','شغّل الموقع (GPS) من إعدادات الهاتف.']}[c];if(m){$('pillT').textContent=m[0];setToast(m[1],true)}};
@@ -282,7 +404,7 @@ function startTrip(){
   if(destId==null)return;
   const was=mode==='live';$('setup').style.display='none';
   if(was){changeDest(destId);al.setMinutes(minutes);return}
-  seenPos=false;mode='live';tr.reset();tr.setDest(destId);al.arm(minutes);alarmShown=false;boardRem=null;routeKey='';
+  seenPos=false;mode='live';tr.reset();tr.setDest(destId);al.arm(minutes);alarmShown=false;arrived=false;arrCnt=0;minRem=1e9;tripT0=null;boardRem=null;routeKey='';
   setSheet(0);update();applyAlarmCfg();
   if(NATIVE){AndroidGPS.start()}
   else{if(!navigator.geolocation){alert('المتصفح مش بيدعم GPS');return}
@@ -296,7 +418,7 @@ try{if(!localStorage.getItem('qNote2'))$('ovNote').classList.add('show')}catch(e
 $('attr').innerHTML='© مساهمو OpenStreetMap · ODbL';
 // ---------- demo (simulated trip, also used for testing) ----------
 function runDemo(speed,opts){opts=opts||{};if(destId==null)return;
-  $('setup').style.display='none';seenPos=false;mode='live';tr.reset();tr.setDest(destId);al.arm(minutes);alarmShown=false;boardRem=null;routeKey='';setSheet(0);
+  $('setup').style.display='none';seenPos=false;mode='live';tr.reset();tr.setDest(destId);al.arm(minutes);alarmShown=false;arrived=false;arrCnt=0;minRem=1e9;tripT0=null;boardRem=null;routeKey='';setSheet(0);
   const D=S[destId],start=S.find(s=>s.ar==='رمسيس')||S[0];const A=net.snapAll(...QC.unloc(start.p),800)[0];
   let r=net.route({e:A.e,o:A.o},{e:D.e,o:D.off},0);if(!r){A.e=D.e;A.o=Math.max(0,D.off-60000);r=net.route({e:A.e,o:A.o},{e:D.e,o:D.off},0)}
   const pts=net.routePoints(r),cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
