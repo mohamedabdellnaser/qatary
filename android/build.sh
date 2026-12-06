@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Qatary APK. Fails closed: it never creates a signing key by itself.
 #
-# Needs: Android SDK (build-tools + platforms/android-34), JDK 17, zip.
+# Needs: Android SDK (build-tools + platforms/android-34+, PLATFORM_VER env), JDK 17, zip.
 #   ANDROID_SDK   path to the SDK            (default: $ANDROID_HOME)
 #   BUILD_TOOLS   build-tools version        (default: 34.0.0)
 #   JAVA_HOME     optional, else `java` on PATH
@@ -17,8 +17,8 @@
 #   file name qatary-DEMO-unofficial.apk. It cannot update or replace the official app.
 set -euo pipefail
 
-VERSION_CODE=8
-VERSION_NAME=0.9
+VERSION_CODE=9
+VERSION_NAME=1.0
 PACKAGE=com.mohamed.qatary
 EXPECTED_CERT_SHA256=bf4c5843edacdec8cf03a178ee138ddb98a2510339b688ddc3229c71afff3392
 
@@ -27,9 +27,10 @@ SDK="${ANDROID_SDK:-${ANDROID_HOME:-}}"
 BT_VER="${BUILD_TOOLS:-34.0.0}"
 die() { echo "ERROR: $*" >&2; exit 1; }
 [ -n "$SDK" ] || die "set ANDROID_SDK (or ANDROID_HOME) to your Android SDK folder"
-BT="$SDK/build-tools/$BT_VER"; AJ="$SDK/platforms/android-34/android.jar"
+PLATFORM_VER="${PLATFORM_VER:-34}"
+BT="$SDK/build-tools/$BT_VER"; AJ="$SDK/platforms/android-$PLATFORM_VER/android.jar"
 [ -d "$BT" ] || die "missing $BT (install build-tools $BT_VER)"
-[ -f "$AJ" ] || die "missing $AJ (install platform android-34)"
+[ -f "$AJ" ] || die "missing $AJ (install platform android-$PLATFORM_VER)"
 if [ -n "${JAVA_HOME:-}" ]; then export PATH="$JAVA_HOME/bin:$PATH"; fi
 command -v javac >/dev/null || die "JDK 17 not found (javac)"
 command -v keytool >/dev/null || die "keytool not found"
@@ -56,7 +57,7 @@ rm -rf "$OUT" "$WORK/gen" "$WORK/assets" "$WORK/classes"; mkdir -p "$OUT" "$WORK
 cp -r "$HERE/../www" "$WORK/assets-www" 2>/dev/null && mkdir -p "$WORK/assets" && rm -rf "$WORK/assets/www" && mv "$WORK/assets-www" "$WORK/assets/www"
 "$BT/aapt2" compile --dir "$HERE/res" -o "$OUT/res.zip"
 "$BT/aapt2" link -o "$OUT/base.apk" -I "$AJ" --manifest "$HERE/AndroidManifest.xml" -A "$WORK/assets" --java "$WORK/gen" \
-  --min-sdk-version 24 --target-sdk-version 34 --version-code "$VERSION_CODE" --version-name "$VN" \
+  --min-sdk-version 24 --target-sdk-version "$PLATFORM_VER" --version-code "$VERSION_CODE" --version-name "$VN" \
   $( [ "$DEMO" = 1 ] && echo "--rename-manifest-package $PKG --custom-package $PACKAGE" ) "$OUT/res.zip"
 javac -encoding UTF-8 --release 8 -classpath "$AJ" -d "$WORK/classes" $(find "$WORK/gen" -name R.java) "$HERE"/src/com/mohamed/qatary/*.java
 "$BT/d8" --lib "$AJ" --min-api 24 --output "$OUT" $(find "$WORK/classes" -name '*.class')
