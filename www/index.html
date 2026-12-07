@@ -123,6 +123,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Cairo,system-ui,sans-
   <div class="prog"><div class="rail"></div><div class="fill" id="fill"></div><div class="me" id="meDot" style="right:0"></div></div>
   <div class="hsub"><span id="pDone">—</span><span id="pLeft">—</span></div>
   <button class="alchip" id="alChip"><span id="alT">🔔 تنبيه قبل ١٠ دقايق</span><span style="text-decoration:underline;font-size:12px">تعديل</span></button>
+  <button class="alchip" id="endBtn" style="margin-top:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;font-weight:900">⏹ إنهاء الرحلة</button>
  </div>
  <div class="toast" id="toast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 001.7 3h17a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg><span id="toastT"></span></div>
 </div>
@@ -160,11 +161,12 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Cairo,system-ui,sans-
  </div>
 </div>
 <div class="ov" id="ovNote"><div class="ovc"><h3>قبل ما تبدأ</h3><p>الأرقام تقديرية من الـ GPS. المحطة اللي بتظهر هي أقرب محطة جاية على الخط، وممكن القطر ما يقفش فيها. التنبيه مساعد وبس: ما تعتمدش عليه لوحده، وخلّي بالك من إعلانات القطر وسؤال الركاب.</p><p>لازم تسمح للتطبيق بالموقع الدقيق والإشعارات، وتشغّل GPS، وتسيب التطبيق شغال.</p><button class="cta" id="noteOk">تمام</button></div></div>
-<div class="ov" id="ovAbout"><div class="ovc about"><h3>عن قطاري</h3><div class="ver">الإصدار 1.0 · صُنع بواسطة محمد عبدالناصر · بيانات الشبكة: ديسمبر 2026</div><p>قطاري رفيقك في قطارات مصر: اختر محطة النزول، وسيتتبع التطبيق موقعك ويُسقطه على خط السكة الحديد ليحسب المسافة والوقت المتبقيين، ويرنّ منبهًا قبل وصولك.</p><div class="honest">يعمل دون إنترنت أثناء الرحلة — يعتمد على GPS هاتفك، والأرقام تقديرية. المنبه مساعد فقط ولا يغني عن متابعة إعلانات القطار. الموقع بيتحسب على الموبايل ومش بيتبعت لأي حد.</div><p>بيانات الخطوط والمحطات من OpenStreetMap (openstreetmap.org/copyright)، مرخّصة بـ ODbL، ومضمّنة داخل التطبيق. بعض المحطات الصغيرة قد لا تكون مسجلة، وبعض المواقع تقريبية.</p><p>للتواصل والملاحظات: <a href="mailto:mohamedabdellnaser1@gmail.com">mohamedabdellnaser1@gmail.com</a></p><button class="cta" id="aboutOk">تمام</button></div></div>
+<div class="ov" id="ovAbout"><div class="ovc about"><h3>عن قطاري</h3><div class="ver">الإصدار 1.2 · صُنع بواسطة محمد عبدالناصر · بيانات الشبكة: ديسمبر 2026</div><p>قطاري رفيقك في قطارات مصر: اختر محطة النزول، وسيتتبع التطبيق موقعك ويُسقطه على خط السكة الحديد ليحسب المسافة والوقت المتبقيين، ويرنّ منبهًا قبل وصولك.</p><div class="honest">يعمل دون إنترنت أثناء الرحلة — يعتمد على GPS هاتفك، والأرقام تقديرية. المنبه مساعد فقط ولا يغني عن متابعة إعلانات القطار. الموقع بيتحسب على الموبايل ومش بيتبعت لأي حد.</div><p>بيانات الخطوط والمحطات من OpenStreetMap (openstreetmap.org/copyright)، مرخّصة بـ ODbL، ومضمّنة داخل التطبيق. بعض المحطات الصغيرة قد لا تكون مسجلة، وبعض المواقع تقريبية.</p><p>للتواصل والملاحظات: <a href="mailto:mohamedabdellnaser1@gmail.com">mohamedabdellnaser1@gmail.com</a></p><button class="cta" id="aboutOk">تمام</button></div></div>
 <div class="ov" id="ovArrive"><div class="ovc" style="text-align:center"><div class="big">🚉✨</div><h3 id="arH">وصلت</h3>
  <div style="display:flex;gap:10px;margin:12px 0"><div class="stat" style="flex:1"><div class="k">وقت الوصول</div><div class="v" id="arT">—</div></div><div class="stat" style="flex:1"><div class="k">مدة الرحلة</div><div class="v" id="arD">—</div></div></div>
  <p id="arP"></p><div class="sig" style="padding:2px 0 8px">صُنع بواسطة محمد عبدالناصر</div>
- <button class="cta" id="arNew">رحلة جديدة</button><button class="cta ghost" id="arOk" style="margin-top:8px">تمام</button></div></div>
+ <button class="cta" id="arNew">رحلة جديدة</button><button class="cta ghost" id="arOk" style="margin-top:8px">تمام، إنهاء الرحلة</button></div></div>
+<div class="ov" id="ovEnd"><div class="ovc" style="text-align:center"><div class="big">⏹</div><h3>إنهاء الرحلة؟</h3><p>هيتوقف تتبع الموقع والتنبيه، وترجع لشاشة اختيار المحطة.</p><button class="cta" id="endYes">إنهاء الرحلة</button><button class="cta ghost" id="endNo" style="margin-top:8px">رجوع</button></div></div>
 <div class="ov ovA" id="ovAlarm"><div class="ovc"><div class="big">🚆🔔</div><h3 id="alH">قربت!</h3><p id="alP"></p><button class="cta" id="alStop">تمام، سكّت المنبه</button></div></div>
 <script src="net.js"></script><script src="core2.js"></script>
 <script>
@@ -251,7 +253,9 @@ function update(){
   if(sheetState===1&&Math.random()<.2)renderRoute();
   dirty=true}
 const CLOSE=['الحمد لله على السلامة، وسفر سعيد، وشكراً إنك استخدمت قطاري'];
-function doArrive(passed){if(arrived||destId==null)return;arrived=true;al.fired=true;const s=S[destId];
+let passedArr=false;
+function doArrive(passed){if(arrived||destId==null)return;arrived=true;passedArr=!!passed;al.fired=true;const s=S[destId];
+  $('arNew').textContent=passed?'اختار محطة تانية':'رحلة جديدة';
   const tm=new Date().toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
   const dur=tripT0?Math.max(1,Math.round((Date.now()-tripT0)/60000)):null;
   const ds=dur==null?'':dur<60?nf(dur)+' دقيقة':nf(Math.floor(dur/60))+' ساعة'+(dur%60?' و'+nf(dur%60)+' دقيقة':'');
@@ -262,8 +266,22 @@ function doArrive(passed){if(arrived||destId==null)return;arrived=true;al.fired=
   $('ovArrive').classList.add('show');
   if(NATIVE){try{AndroidGPS.arrived(label(s),ds?'الرحلة '+ds:'')}catch(e){}}}
 window.__nativeArrived=()=>{if(!arrived&&mode==='live'&&destId!=null)doArrive(false)};
-$('arOk').onclick=()=>$('ovArrive').classList.remove('show');
-$('arNew').onclick=()=>{$('ovArrive').classList.remove('show');openSetup()};
+function endTrip(){
+  mode='setup';
+  if(tick){clearInterval(tick);tick=null}
+  if(watchId!=null&&navigator.geolocation){try{navigator.geolocation.clearWatch(watchId)}catch(e){}watchId=null}
+  al.disarm();webBeep(false);if(navigator.vibrate)navigator.vibrate(0);
+  if(NATIVE){try{AndroidGPS.stop()}catch(e){try{AndroidGPS.disarm()}catch(e2){}try{AndroidGPS.stopAlarm()}catch(e3){}}}
+  arrived=false;arrCnt=0;minRem=1e9;tripT0=null;boardRem=null;alarmShown=false;gpsStarted=false;routeKey='';routePts=null;seenPos=false;
+  tr.reset();
+  $('ovArrive').classList.remove('show');$('ovAlarm').classList.remove('show');$('ovEnd').classList.remove('show');
+  setSheet(0);openSetup();dirty=true}
+$('arOk').onclick=endTrip;
+$('arNew').onclick=()=>{if(passedArr){$('ovArrive').classList.remove('show');arrived=false;arrCnt=0;minRem=1e9;passedArr=false;openSetup()}else endTrip()};
+window.__nativeStopped=()=>{if(mode==='live')endTrip()};
+$('endBtn').onclick=()=>$('ovEnd').classList.add('show');
+$('endNo').onclick=()=>$('ovEnd').classList.remove('show');
+$('endYes').onclick=endTrip;
 function fireAlarm(ev){const s=S[destId];const eta=ev.etaMin!=null?Math.max(1,Math.round(ev.etaMin)):null;
   $('alH').textContent='قربت من '+label(s)+'!';$('alP').textContent=`فاضل حوالي ${eta!=null?nf(eta)+' دقيقة':''} (${nf((ev.rem/1000).toFixed(1))} كم). جهّز حاجتك.`;
   $('ovAlarm').classList.add('show');alarmShown=true;
@@ -456,7 +474,7 @@ function runDemo(speed,opts){opts=opts||{};if(destId==null)return;
   setInterval(()=>{k++;t+=15000;simNow=t;d=Math.min(total,d+speed*15);const gap=opts.gap&&d>opts.gap[0]&&d<opts.gap[1],weak=opts.weak&&d>opts.weak[0]&&d<opts.weak[1];
     if(!gap){const p=at(d),n=weak?250:12,ll=QC.unloc([p[0]+rnd()*n,p[1]+rnd()*n]);tr.update({lat:ll[0],lon:ll[1],acc:weak?190:8,speed:weak?null:speed,t})}update()},1000)}
 $('demo').onclick=()=>runDemo(30);
-window.__app={pick,runDemo,setSheet,update,setMin,getState:()=>st,al,tr,net,fire:()=>fireAlarm({rem:4200,etaMin:9.6})};
+window.__app={pick,runDemo,setSheet,update,setMin,endTrip,getState:()=>st,al,tr,net,fire:()=>fireAlarm({rem:4200,etaMin:9.6})};
 // boot
 resize();renderRecents();renderChips();renderList();renderMin();requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
