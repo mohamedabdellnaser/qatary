@@ -1,5 +1,11 @@
 # Release notes
 
+## 1.2 (versionCode 11)
+- End-trip flow fixed after the first real trip test: a visible "إنهاء الرحلة" button during the trip, the arrival dialog's "تمام" now fully ends the trip (GPS, alarm and notifications stop), and the trip notification gained an end-trip action.
+- Passed-station case: the arrival dialog now offers "اختار محطة تانية" to retarget the alarm without restarting the trip.
+- Alarm confirmation robustness: one noisy GPS/ETA reading no longer resets the two-hit confirmation (web + native fallback).
+- Signed with the official Qatary key (SHA-256 187f0a58…1581); installs over 1.0/1.1.
+
 ## 1.0 (versionCode 9)
 - Station data completed: 285 stations, every station now has an Arabic name. Added Armant, Abu Tig, Sidfa, El Qusiya and El Wasta; Arabic names completed for 9 stations (incl. Abu Hummus, Farshot, Baris); 5 off-line station coordinates corrected onto the rail line.
 - New visual identity: Qatary logo and launcher icons, navy/teal brand header, recent-stations shortcuts, in-app About with contact email.
