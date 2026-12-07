@@ -127,5 +127,10 @@ public class MainActivity extends Activity {
             TripService.arrive(TripService.inst != null ? TripService.inst : MainActivity.this, name, detail);
         }
         @JavascriptInterface public void stopAlarm() { TripService.stopSound(); }
+        @JavascriptInterface public void stop() {
+            TripService.armed = false;
+            TripService s = TripService.inst;
+            if (s != null) s.shutdown(); else TripService.stopSound();
+        }
     }
 }
