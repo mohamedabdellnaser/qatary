@@ -71,9 +71,11 @@ public class TripService extends Service implements LocationListener {
     }
 
     static Notification tripNotification(Context c) {
+        Intent si = new Intent(c, TripService.class).setAction("stop");
+        PendingIntent stopPi = PendingIntent.getService(c, 7, si, PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
         return builder(c, CH_TRIP).setSmallIcon(android.R.drawable.ic_menu_mylocation).setContentTitle("قطاري شغال")
                 .setContentText(armed ? ("التنبيه قبل " + minutes + " دقيقة من " + name) : "بيتابع مكانك").setOngoing(true)
-                .setContentIntent(open(c, false)).build();
+                .setContentIntent(open(c, false)).addAction(android.R.drawable.ic_menu_close_clear_cancel, "إنهاء الرحلة", stopPi).build();
     }
 
     static void refresh() { TripService s = inst; if (s != null) ((NotificationManager) s.getSystemService(NOTIFICATION_SERVICE)).notify(ID_TRIP, tripNotification(s)); }
@@ -93,7 +95,7 @@ public class TripService extends Service implements LocationListener {
         if (l.hasSpeed()) speed = 0.5f * speed + 0.5f * l.getSpeed();
         float[] r = new float[1]; Location.distanceBetween(l.getLatitude(), l.getLongitude(), dLat, dLon, r);
         boolean hit = (speed >= 2.5f && r[0] / speed <= minutes * 60f) || r[0] <= 400f;
-        hits = hit ? hits + 1 : 0;
+        hits = hit ? hits + 1 : Math.max(0, hits - 1);
         if (hits >= 2) { fire(this, name, Math.round(r[0]), speed >= 2.5f ? Math.round(r[0] / speed / 60f) : -1); }
     }
     @Override public void onStatusChanged(String p, int s, Bundle e) {}
@@ -146,9 +148,11 @@ public class TripService extends Service implements LocationListener {
 
     void shutdown() {
         armed = false; stopSound();
+        try { NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE); nm.cancel(ID_ARRIVE); nm.cancel(ID_TRIP); } catch (Exception e) { }
         try { if (lm != null) lm.removeUpdates(this); } catch (Exception e) { }
         if (wl != null && wl.isHeld()) wl.release();
         stopForeground(true); stopSelf(); inst = null;
+        MainActivity u = ui; if (u != null) u.js("window.__nativeStopped&&window.__nativeStopped()");
     }
     @Override public void onDestroy() { try { if (lm != null) lm.removeUpdates(this); } catch (Exception e) { } if (wl != null && wl.isHeld()) wl.release(); inst = null; super.onDestroy(); }
 }
