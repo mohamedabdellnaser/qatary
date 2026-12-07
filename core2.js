@@ -189,7 +189,7 @@
       if (st.quality === 'lost') return null;
       const thr = this.cfg.minutes * 60;
       const hit = (st.eta != null && st.eta <= thr) || (st.eta == null && st.rem <= this.cfg.stopFire) || st.rem <= 400;
-      if (!hit) { this.hits = 0; return null; }
+      if (!hit) { this.hits = Math.max(0, this.hits - 1); return null; }
       if (nowMs - this.lastHitT >= this.cfg.minGapMs || this.hits === 0) { this.hits++; this.lastHitT = nowMs; }
       if (this.hits >= this.cfg.confirm) { this.fired = true; return { rem: st.rem, etaMin: st.eta != null ? st.eta / 60 : null }; }
       return null;
