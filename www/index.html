@@ -54,6 +54,18 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Cairo,system-ui,sans-
 .row:first-child::before{top:50%}.row:last-child::before{bottom:50%}
 .row .n{flex:1;font-weight:700;font-size:16.5px}.row .n small{display:block;font-size:11.5px;color:var(--mut);font-weight:600}
 .row .r{text-align:left;font-size:13px;font-weight:700;color:var(--ink)}.row .r small{display:block;color:var(--mut);font-weight:600;font-size:11.5px}
+/* v2.0: station zones + trip timeline */
+.phase{font-size:20px;font-weight:900;color:var(--navy);line-height:1.25}
+.phase.at{color:var(--brand)}
+.phase.appr{color:#8a6100}
+#phaseSub{font-size:13px;color:var(--mut);font-weight:700;margin:2px 0 8px;min-height:19px}
+.row.passed{opacity:.45}
+.row.passed .dot{border-color:#1E9E62;background:#1E9E62}
+.row.passed .dot::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:900}
+.row.at{background:#E7F4EF;border-radius:14px}
+.row.at .dot{border-color:var(--brand);background:#fff;box-shadow:0 0 0 5px rgba(11,93,82,.18)}
+.row.at .n{color:var(--brand)}
+.row .here{font-size:11px;font-weight:900;color:#fff;background:var(--brand);border-radius:99px;padding:2px 9px}
 .row.past{opacity:.38}.row.next .dot{border-color:var(--brand);background:var(--brand)}.row.next .n{color:var(--brand)}
 .row.dst .dot{border-color:var(--amber);background:var(--amber)}.row.dst .n{color:#8a6100}
 .row .flag{width:20px;height:20px;flex:none;display:none}.row.dst .flag{display:block}
@@ -135,7 +147,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Cairo,system-ui,sans-
 <div class="sheet" id="sheet" style="--h:300px;display:none">
  <div class="handle" id="handle"><b></b></div>
  <div id="live">
-  <div class="pad"><div class="k">أقرب محطة جاية في طريقك</div><div class="nextname" id="next">—</div><div class="nsub" id="nsub">قد لا يقف القطر فيها</div>
+  <div class="pad"><div class="phase" id="phaseLine">—</div><div id="phaseSub"></div><div class="k" id="nextK">أقرب محطة جاية في طريقك</div><div class="nextname" id="next">—</div><div class="nsub" id="nsub">قد لا يقف القطر فيها</div>
    <div class="stats"><div class="stat"><div class="k">المسافة</div><div class="v" id="dist">—</div></div><div class="stat"><div class="k">الوصول بعد حوالي</div><div class="v" id="eta">—</div></div><div class="stat"><div class="k">السرعة</div><div class="v" id="spd">—</div></div></div></div>
   <button class="dest" id="destBtn"><svg viewBox="0 0 24 24" id="destIcon"></svg><div class="t"><div id="destT">—</div><div class="s" id="destS">—</div></div></button>
   <div class="warnb" id="gpsNote" style="display:none"></div>
@@ -161,7 +173,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Cairo,system-ui,sans-
  </div>
 </div>
 <div class="ov" id="ovNote"><div class="ovc"><h3>قبل ما تبدأ</h3><p>الأرقام تقديرية من الـ GPS. المحطة اللي بتظهر هي أقرب محطة جاية على الخط، وممكن القطر ما يقفش فيها. التنبيه مساعد وبس: ما تعتمدش عليه لوحده، وخلّي بالك من إعلانات القطر وسؤال الركاب.</p><p>لازم تسمح للتطبيق بالموقع الدقيق والإشعارات، وتشغّل GPS، وتسيب التطبيق شغال.</p><button class="cta" id="noteOk">تمام</button></div></div>
-<div class="ov" id="ovAbout"><div class="ovc about"><h3>عن قطاري</h3><div class="ver">الإصدار 1.2 · صُنع بواسطة محمد عبدالناصر · بيانات الشبكة: ديسمبر 2026</div><p>قطاري رفيقك في قطارات مصر: اختر محطة النزول، وسيتتبع التطبيق موقعك ويُسقطه على خط السكة الحديد ليحسب المسافة والوقت المتبقيين، ويرنّ منبهًا قبل وصولك.</p><div class="honest">يعمل دون إنترنت أثناء الرحلة — يعتمد على GPS هاتفك، والأرقام تقديرية. المنبه مساعد فقط ولا يغني عن متابعة إعلانات القطار. الموقع بيتحسب على الموبايل ومش بيتبعت لأي حد.</div><p>بيانات الخطوط والمحطات من OpenStreetMap (openstreetmap.org/copyright)، مرخّصة بـ ODbL، ومضمّنة داخل التطبيق. بعض المحطات الصغيرة قد لا تكون مسجلة، وبعض المواقع تقريبية.</p><p>للتواصل والملاحظات: <a href="mailto:mohamedabdellnaser1@gmail.com">mohamedabdellnaser1@gmail.com</a></p><button class="cta" id="aboutOk">تمام</button></div></div>
+<div class="ov" id="ovAbout"><div class="ovc about"><h3>عن قطاري</h3><div class="ver">الإصدار 2.0 · صُنع بواسطة محمد عبدالناصر · بيانات الشبكة: ديسمبر 2026</div><p>قطاري رفيقك في قطارات مصر: اختر محطة النزول، وسيتتبع التطبيق موقعك ويُسقطه على خط السكة الحديد ليحسب المسافة والوقت المتبقيين، ويرنّ منبهًا قبل وصولك.</p><div class="honest">يعمل دون إنترنت أثناء الرحلة — يعتمد على GPS هاتفك، والأرقام تقديرية. المنبه مساعد فقط ولا يغني عن متابعة إعلانات القطار. الموقع بيتحسب على الموبايل ومش بيتبعت لأي حد.</div><p>بيانات الخطوط والمحطات من OpenStreetMap (openstreetmap.org/copyright)، مرخّصة بـ ODbL، ومضمّنة داخل التطبيق. بعض المحطات الصغيرة قد لا تكون مسجلة، وبعض المواقع تقريبية.</p><p>للتواصل والملاحظات: <a href="mailto:mohamedabdellnaser1@gmail.com">mohamedabdellnaser1@gmail.com</a></p><button class="cta" id="aboutOk">تمام</button></div></div>
 <div class="ov" id="ovArrive"><div class="ovc" style="text-align:center"><div class="big">🚉✨</div><h3 id="arH">وصلت</h3>
  <div style="display:flex;gap:10px;margin:12px 0"><div class="stat" style="flex:1"><div class="k">وقت الوصول</div><div class="v" id="arT">—</div></div><div class="stat" style="flex:1"><div class="k">مدة الرحلة</div><div class="v" id="arD">—</div></div></div>
  <p id="arP"></p><div class="sig" style="padding:2px 0 8px">صُنع بواسطة محمد عبدالناصر</div>
@@ -203,7 +215,8 @@ const fmtDist=m=>m==null?'—':m<1000?`${nf(Math.round(m/50)*50)}<span class=u>�
 function fmtEta(s){if(s==null)return '—';const m=Math.round(s/60);if(m<1)return `<1<span class=u>د</span>`;if(m<60)return `${nf(m)}<span class=u>دقيقة</span>`;return `${nf(Math.floor(m/60))}<span class=u>س</span> ${nf(m%60)}<span class=u>د</span>`}
 const clock=s=>new Date(Date.now()+s*1000).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'});
 const QT={good:'GPS ممتاز',weak:'إشارة ضعيفة',estimated:'تقدير',lost:'مفيش إشارة',offline:'خارج الخط',none:'جاهز'};
-function setToast(msg,bad){const t=$('toast');if(!msg){t.classList.remove('show');return}$('toastT').textContent=msg;t.classList.toggle('bad',!!bad);t.classList.add('show')}
+let toastTimer=null;
+function setToast(msg,bad,ms){const t=$('toast');if(toastTimer){clearTimeout(toastTimer);toastTimer=null}if(!msg){t.classList.remove('show');return}$('toastT').textContent=msg;t.classList.toggle('bad',!!bad);t.classList.add('show');if(ms)toastTimer=setTimeout(()=>t.classList.remove('show'),ms)}
 // ---------- sheet ----------
 const HS=[300,-160];
 function sheetH(){const v=HS[sheetState];return v<0?innerHeight+v:v}
@@ -215,7 +228,7 @@ function setSheet(i){sheetState=i;const live=mode==='live';$('more').style.displ
 $('handle').onclick=()=>setSheet(sheetState===1?0:1);
 $('destBtn').onclick=()=>setSheet(sheetState===1?0:1);
 // ---------- state / update ----------
-let seenPos=false;let st=null,cam={x:0,y:0,s:0.004,rot:0,ay:300},dirty=true,routePts=null,routeKey='';
+let seenPos=false,tickSig='';let st=null,cam={x:0,y:0,s:0.004,rot:0,ay:300},dirty=true,routePts=null,routeKey='';
 function update(){
   st=tr.state(now());
   if(mode!=='live'){dirty=true;return}
@@ -234,23 +247,41 @@ function update(){
   else if(!st.hasPos)msg='بندوّر على إشارة GPS…';
   else if(st.speed<tr.cfg.stopped&&st.rem!=null&&st.rem>tr.cfg.stopFire&&al.armed)msg='القطر واقف أو بطيء. هنحسب الوقت أول ما يتحرك.';
   setToast(msg,bad);
-  if(st.next){$('nsub').textContent='قد لا يقف القطر فيها';$('next').textContent=label(st.next)+(st.next.approx?' ~':'');$('dist').innerHTML=fmtDist(st.distNext);$('eta').innerHTML=fmtEta(st.etaNext)}
+  // phase banner (v2.0 station zones)
+  const pl=$('phaseLine'),ps=$('phaseSub');
+  pl.className='phase'+(st.phase==='at_station'?' at':st.phase==='approaching'?' appr':'');
+  if(st.phase==='at_station'&&st.atStation){pl.textContent='أنت في محطة '+label(st.atStation);ps.textContent=st.next?('هتتحرك منها، والمحطة الجاية '+label(st.next)):'دي محطتك'}
+  else if(st.phase==='approaching'&&st.next){pl.textContent='قربت من '+label(st.next);ps.textContent=st.next===s?'استعد للنزول':'فاضل '+((st.distNext/1000).toFixed(1).replace('.', '٫'))+' كم'}
+  else if(st.hasPos){pl.textContent='في الطريق إلى '+label(s);ps.textContent=st.lastPassed?('آخر محطة عدّيتها: '+label(st.lastPassed)):(st.origin?('اتحركت من '+label(st.origin)):'')}
+  else{pl.textContent='بندوّر على مكانك…';ps.textContent=''}
+  $('nextK').textContent=st.phase==='at_station'&&st.atStation?('المحطة الجاية بعد '+label(st.atStation)):'أقرب محطة جاية في طريقك';
+  if(st.next){$('nsub').textContent=st.next===s?'دي محطة نزولك':'قد لا يقف القطر فيها';$('next').textContent=label(st.next)+(st.next.approx?' ~':'');$('dist').innerHTML=fmtDist(st.distNext);$('eta').innerHTML=fmtEta(st.etaNext)}
   else{$('nsub').textContent='';$('next').textContent=st.atDest?'وصلت '+label(s):(st.hasPos?'—':'بانتظار إشارة GPS');$('dist').innerHTML='—';$('eta').innerHTML='—'}
+  // station events -> gentle toasts
+  for(const e of tr.drainEvents()){
+    if(e.type==='departed')setToast('اتحركت من محطة '+label(e.station),false,4500);
+    else if(e.type==='at_station'&&e.station!==s)setToast('أنت دلوقتي في محطة '+label(e.station),false,4500);
+  }
   $('spd').innerHTML=!st.hasPos||q==='lost'?'—':`${nf(Math.round(st.speed*3.6))}<span class=u>كم/س</span>`;
   $('destT').textContent='محطة النزول: '+label(s);
   $('destS').textContent=st.rem!=null?`فاضل ${nf((st.rem/1000).toFixed(st.rem<10000?1:0))} كم`+(st.eta!=null?` · الوصول حوالي ${clock(st.eta)}`:''):'هنحسب أول ما نحدد مكانك';
-  if(st.rem!=null){if(boardRem==null||st.rem>boardRem)boardRem=st.rem;const tot=Math.max(boardRem,1),done=Math.max(0,tot-st.rem),r=Math.min(1,done/tot);$('fill').style.width=(r*100)+'%';$('meDot').style.right=(r*100)+'%';$('pDone').textContent=`قطعت ${nf(Math.round(done/1000))} كم`;$('pLeft').textContent=`باقي ${nf(Math.round(st.rem/1000))} كم`}
+  if(st.rem!=null&&st.total){const r=Math.max(0,Math.min(1,(st.prog||0)/st.total));$('fill').style.width=(r*100)+'%';$('meDot').style.right=(r*100)+'%';$('pDone').textContent=`قطعت ${nf(Math.round((st.prog||0)/1000))} كم`;$('pLeft').textContent=`باقي ${nf(Math.round(st.rem/1000))} كم`;
+    const sig=(st.stations||[]).map(x=>x.s.id).join(',');
+    if(sig!==tickSig){tickSig=sig;document.querySelectorAll('.prog .tick').forEach(x=>x.remove());const prog=document.querySelector('.prog');(st.stations||[]).forEach(x=>{if(x.prog<=0)return;const t=document.createElement('div');t.className='tick'+(x.isDest?' d':'');t.style.right=(Math.min(1,x.prog/st.total)*100)+'%';prog.appendChild(t)})}}
   // route points for map (rebuild when the route changes)
-  if(tr.rt){const k=tr.rt.legs.map(l=>l.e+':'+Math.round(l.o0/50)+':'+Math.round(l.o1/50)).join('|');if(k!==routeKey){routeKey=k;routePts=net.routePoints(tr.rt)}} else {routePts=null;routeKey=''}
+  if(tr.rt){const k=tr.rt.legs.map(l=>l.e+':'+Math.round(l.o0/50)+':'+Math.round(l.o1/50)).join('|');if(k!==routeKey){routeKey=k;routePts=net.routePoints(tr.rt);routeCum=[0];for(let i=1;i<routePts.length;i++)routeCum.push(routeCum[i-1]+Math.hypot(routePts[i][0]-routePts[i-1][0],routePts[i][1]-routePts[i-1][1]))}} else {routePts=null;routeCum=null;routeKey=''}
   // alarm
   if(NATIVE){try{AndroidGPS.tick()}catch(e){}}
   const ev=al.eval(st,now());if(ev)fireAlarm(ev);
   if(st.hasPos&&tripT0==null)tripT0=Date.now();
   if(!arrived&&al.armed&&st.hasPos){
-    if(st.rem!=null&&st.quality!=='lost'){minRem=Math.min(minRem,st.rem);arrCnt=st.rem<=300?arrCnt+1:0}
-    if(arrCnt>=2)doArrive(false);
-    else if(st.reverse&&minRem<2500)doArrive(true)}
-  if(sheetState===1&&Math.random()<.2)renderRoute();
+    if(st.phase==='arrived')doArrive(false);
+    else if(st.phase==='passed_dest')doArrive(true);
+    else{
+      if(st.rem!=null&&st.quality!=='lost'){minRem=Math.min(minRem,st.rem);arrCnt=st.rem<=300?arrCnt+1:0}
+      if(arrCnt>=2)doArrive(false);
+      else if(st.reverse&&minRem<2500)doArrive(true)}}
+  if(sheetState===1)renderRoute();
   dirty=true}
 const CLOSE=['الحمد لله على السلامة، وسفر سعيد، وشكراً إنك استخدمت قطاري'];
 let passedArr=false;
@@ -290,11 +321,25 @@ let actx=null,beepT=null;
 function webBeep(on){if(beepT){clearInterval(beepT);beepT=null}if(!on)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const b=()=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+.35)};b();beepT=setInterval(b,800)}catch(e){}}
 $('alStop').onclick=()=>{$('ovAlarm').classList.remove('show');webBeep(false);if(navigator.vibrate)navigator.vibrate(0);if(NATIVE){try{AndroidGPS.stopAlarm()}catch(e){}}};
 window.__nativeAlarm=()=>{if(!alarmShown&&mode==='live'){fireAlarm({rem:st&&st.rem||0,etaMin:st&&st.eta!=null?st.eta/60:null});al.fired=true}else $('ovAlarm').classList.add('show')};
-function renderRoute(){const el=$('list');el.innerHTML='';if(!st||!tr.stAhead)return;
-  tr.stAhead.forEach((x,i)=>{const s=x.s,r=document.createElement('div');r.className='row'+(s.id===destId?' dst':'')+(st.next===s?' next':'');
-    const e=tr.eta(x.d);r.innerHTML=`<span class=dot></span><div class=n>${label(s)}${s.approx?' ~':''}<small>${st.next===s?'أقرب محطة جاية':(s.id===destId?'محطة النزول':'')}</small></div><div class=r>${nf((x.d/1000).toFixed(x.d<10000?1:0))} كم${e?`<small>${clock(e)}</small>`:''}</div>`;
-    r.onclick=()=>{if(s.id!==destId){changeDest(s.id)}};el.appendChild(r)});
-  if(!el.childElementCount)el.innerHTML='<div class="attr" style="padding:24px">القايمة هتظهر أول ما نحدد مكانك على الخط.</div>'}
+let routeSig='';
+function renderRoute(){const el=$('list');if(!st||!st.stations||!st.stations.length){el.innerHTML='<div class="attr" style="padding:24px">القايمة هتظهر أول ما نحدد مكانك على الخط.</div>';routeSig='';return}
+  const sig=st.stations.map(x=>x.s.id+':'+x.status).join('|')+':'+(st.next?st.next.id:'');
+  if(sig===routeSig&&el.childElementCount)return;routeSig=sig;
+  const ts=t=>t?new Date(t).toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):'';
+  el.innerHTML='';let focusEl=null;
+  st.stations.forEach(x=>{const s=x.s,r=document.createElement('div');
+    r.className='row'+(x.isDest?' dst':'')+(x.status==='passed'?' passed':'')+(x.status==='at'?' at':'')+(x.status==='next'?' next':'');
+    let sub='',right='';
+    if(x.status==='passed'){sub='عدّيتها'+(x.tPass?' · '+ts(x.tPass):'');right='✓'}
+    else if(x.status==='at'){sub=x.isOrigin?'محطة الركوب':'القطر واقف فيها';right='<span class=here>أنت هنا</span>'}
+    else{const km=Math.max(0,x.dist);right=`${nf((km/1000).toFixed(km<10000?1:0))} كم${x.etaSec?`<small>${clock(x.etaSec)}</small>`:''}`;
+      sub=x.status==='next'?'أقرب محطة جاية':(x.isDest?'محطة النزول':(x.isOrigin?'محطة الركوب':''))}
+    if(x.isDest&&x.status==='passed')sub='عدّيت محطة النزول';
+    r.innerHTML=`<span class=dot></span><div class=n>${label(s)}${s.approx?' ~':''}<small>${sub}</small></div><div class=r>${right}</div>`;
+    if(x.status==='at'||x.status==='next')focusEl=r;
+    if(x.status!=='passed')r.onclick=()=>{if(s.id!==destId)changeDest(s.id)};
+    el.appendChild(r)});
+  if(focusEl)setTimeout(()=>{try{focusEl.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}},60)}
 function changeDest(id){destId=id;tr.setDest(id);al.arm(minutes);alarmShown=false;arrived=false;arrCnt=0;minRem=1e9;tripT0=null;boardRem=null;routeKey='';applyAlarmCfg();update();setSheet(0)}
 $('alChip').onclick=openSetup;
 function openSetup(){$('setup').style.display='flex';$('go').textContent=mode==='live'?'تحديث المحطة والتنبيه':'ابدأ الرحلة وفعّل التنبيه';renderRecents();renderChips();renderList();renderMin()}
@@ -303,7 +348,8 @@ const cv=$('map'),ctx=cv.getContext('2d');let W=0,H=0,dpr=1;
 function resize(){dpr=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;setSheet(sheetState);dirty=true}
 addEventListener('resize',resize);
 function bearing(p,q){return Math.atan2(q[0]-p[0],q[1]-p[1])}
-function curPt(){return st&&st.hasPos&&tr.pos?net.pointAt(tr.pos.e,tr.pos.o):null}
+let routeCum=null;
+function curPt(){if(st&&st.hasPos&&st.prog!=null&&routePts&&routeCum){const d=Math.max(0,Math.min(st.prog,routeCum[routeCum.length-1]));let i=1;while(i<routeCum.length-1&&routeCum[i]<d)i++;const f=(d-routeCum[i-1])/((routeCum[i]-routeCum[i-1])||1);return [routePts[i-1][0]+f*(routePts[i][0]-routePts[i-1][0]),routePts[i-1][1]+f*(routePts[i][1]-routePts[i-1][1])]}return st&&st.hasPos&&tr.pos?net.pointAt(tr.pos.e,tr.pos.o):null}
 function aheadPts(d){ // point d meters ahead along route
   if(!routePts)return null;let acc=0;for(let i=1;i<routePts.length;i++){const l=Math.hypot(routePts[i][0]-routePts[i-1][0],routePts[i][1]-routePts[i-1][1]);if(acc+l>=d){const t=(d-acc)/(l||1);return [routePts[i-1][0]+t*(routePts[i][0]-routePts[i-1][0]),routePts[i-1][1]+t*(routePts[i][1]-routePts[i-1][1])]}acc+=l}return routePts[routePts.length-1]}
 function targetCam(){const p=curPt(),anchorY=Math.max(120,Math.min(H*.62,(H-sheetH())*0.72+40));
@@ -394,12 +440,12 @@ function draw(){
   const lab=(txt,pt,o)=>{ctx.font=`${o.w||700} ${o.sz||13}px Cairo`;const tw=ctx.measureText(txt).width;for(const side of[1,-1]){const x=side>0?pt[0]+(o.off||11):pt[0]-(o.off||11)-tw,r=[x-3,pt[1]-9,x+tw+3,pt[1]+9];if(o.force||!hit(r)){placed.push(r);ctx.lineWidth=4;ctx.strokeStyle='rgba(255,252,242,.95)';ctx.fillStyle=o.col||'#26323B';ctx.strokeText(txt,x,pt[1]+4.5);ctx.fillText(txt,x,pt[1]+4.5);return true}}return false};
   const pp=curPt(),puck=pp?toScreen(pp):null;if(puck)placed.push([puck[0]-22,puck[1]-22,puck[0]+22,puck[1]+22]);
   const pk=cam.s*1000,showAll=pk>2.2;
-  const onRoute=new Map();if(tr.stAhead)tr.stAhead.forEach(x=>onRoute.set(x.s.id,x));
+  const onRoute=new Map();if(st&&st.stations)st.stations.filter(x=>x.status!=='passed').forEach(x=>onRoute.set(x.s.id,x));
   const badge=(x,by,key)=>{const r=Math.max(9,Math.min(14,4.5+pk*0.44)),cy=by-13-r;
     ctx.save();ctx.shadowColor='rgba(18,40,52,.3)';ctx.shadowBlur=6;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,cy,r,0,7);ctx.fill();ctx.restore();
     ctx.strokeStyle='#16394A';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,cy,r,0,7);ctx.stroke();
     icon(key,x,cy,r*0.66,'#16394A');placed.push([x-r,cy-r,x+r,cy+r])};
-  const list=[];for(const s of S){const q=toScreen(s.p);if(q[0]<-60||q[0]>W+60||q[1]<-60||q[1]>H+60)continue;const isD=s.id===destId,isN=st&&st.next===s,rt=onRoute.has(s.id),cp=CAPG[s.id];const pri=isD?0:isN?1:cp?2:rt?3:4;if(pri===4&&!showAll)continue;list.push({s,q,pri,cp})}
+  const list=[];for(const s of S){const q=toScreen(s.p);if(q[0]<-60||q[0]>W+60||q[1]<-60||q[1]>H+60)continue;const isD=s.id===destId,isN=st&&(st.next===s||st.atStation===s),rt=onRoute.has(s.id),cp=CAPG[s.id];const pri=isD?0:isN?1:cp?2:rt?3:4;if(pri===4&&!showAll)continue;list.push({s,q,pri,cp})}
   list.sort((a,b)=>a.pri-b.pri);let nOther=0;
   for(const m of list){const s=m.s,[x,y]=m.q,p=m.pri,cp=m.cp;if(p>=3&&nOther>40)break;
     if(p===3){const box=[x-6,y-6,x+6,y+6];if(hit(box))continue}
