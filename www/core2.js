@@ -150,11 +150,13 @@
       this.progFix = null; this.maxProgFix = null; this.pendingBack = null; this.unmapped = 0; this.progHist = [];
       this.atStation = null; this.atCount = 0; this.atCand = null; this.events = []; this.stAhead = [];
       this.phase = 'no_fix'; this.passedDest = false; this.tripStartT = null;
+      this.base = 0; this.history = []; this.cruiseV = 0; this.lastMoveT = null; this.lastMoveP = null;
     }
     setDest(stationId) {
       this.dest = stationId == null ? null : this.net.S[stationId];
       this.route0 = null; this.rt = null; this.rem = null; this.noRoute = false; this.reverse = false; this.passedDest = false;
       this.stations = []; this.origin = null; this.atStation = null; this.progFix = null; this.maxProgFix = null;
+      this.base = 0; this.history = []; this.cruiseV = 0;
       if (this.pos && this.dest) this.buildRoute(this.pos);
     }
     // ---- route anchoring ----
@@ -175,6 +177,21 @@
       }
       this.noRoute = !r; this.rt = r; this.route0 = r;
       if (!r) { this.legs = []; this.stations = []; this.total = null; this.rem = null; return; }
+      // Re-anchoring must never erase the trip so far: freeze fully-passed stations into
+      // history (global frame) and carry the travelled distance in this.base.
+      if (this.progFix != null && this.stations.length) {
+        const newBase = this.base + this.progFix;
+        const histIds = new Set(this.history.map(h => h.s.id));
+        for (const x of this.stations) {
+          const g = this.base + x.prog;
+          if ((x.status === 'passed' || g + x.zone < newBase) && !histIds.has(x.s.id)) {
+            this.history.push({ s: x.s, prog: g, zone: x.zone, status: 'passed', tPass: x.tPass, tAt: x.tAt });
+            histIds.add(x.s.id);
+          }
+        }
+        this.history.sort((a, b) => a.prog - b.prog);
+        this.base = newBase;
+      }
       let acc = 0; this.legs = r.legs.map(l => { const len = Math.abs(l.o1 - l.o0); const leg = { e: l.e, o0: l.o0, o1: l.o1, len, start: acc, lo: Math.min(l.o0, l.o1), hi: Math.max(l.o0, l.o1) }; acc += len; return leg; });
       this.total = acc;
       // station list: stations on the route + origin station just behind the start point (within 900 m)
@@ -196,7 +213,9 @@
         const old = prev.get(x.s.id);
         return { s: x.s, prog: x.prog, zone: zoneOf(x.s), status: 'upcoming', tPass: old ? old.tPass : null, tAt: old ? old.tAt : null };
       });
-      this.origin = this.stations.length && this.stations[0].prog <= zoneOf(this.stations[0].s) + 200 ? this.stations[0] : null;
+      const localIds = new Set(this.stations.map(x => x.s.id));
+      this.history = this.history.filter(h => !localIds.has(h.s.id));
+      this.origin = this.history.length ? this.history[0] : (this.stations.length && this.stations[0].prog <= zoneOf(this.stations[0].s) + 200 ? this.stations[0] : null);
       this.progFix = 0; this.maxProgFix = 0; this.pendingBack = null;
       this.refreshStations(this.lastT || Date.now(), true);
     }
@@ -250,6 +269,7 @@
         if (dt >= 8) { const dd = Math.hypot(a.ll[0] - b.ll[0], a.ll[1] - b.ll[1]); const noise = Math.max(a.acc, b.acc, 15); const v = dd > noise * 1.5 ? dd / dt : 0; this.speed = 0.6 * this.speed + 0.4 * v; }
       }
       this.speedHist.push({ t: fix.t, v: this.speed });
+      this.cruiseV = Math.max(this.speed, (this.cruiseV || 0) * Math.pow(0.5, Math.max(0, dtFix || 0) / 600));
       while (this.speedHist.length > 1 && fix.t - this.speedHist[0].t > 30000) this.speedHist.shift();
       if (!this.dest) return this.state(fix.t);
       if (!this.route0) { this.buildRoute(this.pos, cands); return this.state(fix.t); }
@@ -271,6 +291,7 @@
         this.pendingBack = prog; // hold position until a second fix confirms the backward move
       }
       this.maxProgFix = Math.max(this.maxProgFix == null ? this.progFix : this.maxProgFix, this.progFix);
+      if (this.lastMoveP == null || this.progFix - this.lastMoveP > 20) { this.lastMoveP = this.progFix; this.lastMoveT = fix.t; }
       this.progHist.push({ t: fix.t, p: this.progFix });
       while (this.progHist.length > 1 && fix.t - this.progHist[0].t > 30000) this.progHist.shift();
       // reverse: progress is genuinely decreasing (moving away), not a one-time GPS correction
@@ -343,7 +364,19 @@
       if (this.lastAcc != null && this.lastAcc > this.cfg.goodAcc) return 'weak';
       return 'good';
     }
-    eta(d) { return this.speed >= this.cfg.stopped ? d / this.speed : null; }
+    snapshot() {
+      const passed = new Map();
+      for (const h of this.history) passed.set(h.s.id, { id: h.s.id, prog: h.prog, tPass: h.tPass, tAt: h.tAt });
+      for (const x of this.stations) if (x.status === 'passed' || x.status === 'at') passed.set(x.s.id, { id: x.s.id, prog: this.base + x.prog, tPass: x.tPass, tAt: x.tAt });
+      return { base: this.base, cruiseV: this.cruiseV, passed: [...passed.values()] };
+    }
+    restoreTrip(snap) {
+      if (!snap) return;
+      this.base = snap.base || 0; this.cruiseV = snap.cruiseV || 0;
+      this.history = (snap.passed || []).map(h => { const s = this.net.S[h.id]; return s ? { s, prog: h.prog, zone: zoneOf(s), status: 'passed', tPass: h.tPass, tAt: h.tAt } : null; }).filter(Boolean).sort((a, b) => a.prog - b.prog);
+      this.origin = this.history.length ? this.history[0] : null;
+    }
+    eta(d) { const v = Math.max(this.speed, Math.min(this.cruiseV || 0, 24) * 0.8, this.cruiseV > 3 ? 9 : 13); return d / v; }
     state(t) {
       const q = this.quality(t), onLine = this.off == null || this.off <= this.cfg.offLine;
       const age = this.lastT ? (t - this.lastT) / 1000 : null;
@@ -351,7 +384,10 @@
         phase: 'no_fix', atStation: null, origin: this.origin ? this.origin.s : null, stations: [], prog: null, total: this.total, lastPassed: null, passedDest: this.passedDest, atDest: false };
       if (!this.pos || !this.route0 || this.progFix == null) return st;
       const dp = this.dispProg(t);
-      st.prog = dp;
+      st.movingRecently = this.lastMoveT != null && (t - this.lastMoveT) < 90000;
+      st.progLocal = dp;
+      st.prog = this.base + dp;
+      st.total = this.base + this.total;
       st.rem = Math.max(0, this.total - dp); st.eta = this.eta(st.rem);
       const destX = this.stations.find(x => x.s === this.dest);
       const destArrived = destX && (this.atStation === destX || (this.progFix >= destX.prog - destX.zone && age != null && age < 25) || st.rem <= 250);
@@ -363,7 +399,11 @@
       const passed = this.stations.filter(x => x.status === 'passed');
       st.lastPassed = passed.length ? passed[passed.length - 1].s : null;
       st.atStation = this.atStation ? this.atStation.s : null;
-      st.stations = this.stations.map(x => ({ s: x.s, prog: x.prog, zone: x.zone, status: x === this.atStation ? 'at' : (nx && x === nx ? 'next' : x.status), tPass: x.tPass, tAt: x.tAt, dist: x.prog - dp, etaSec: x.prog > dp ? this.eta(x.prog - dp) : null, isDest: x.s === this.dest, isOrigin: this.origin === x }));
+      const histOut = this.history.map(x => ({ s: x.s, prog: x.prog, zone: x.zone, status: 'passed', tPass: x.tPass, tAt: x.tAt, dist: x.prog - st.prog, etaSec: null, isDest: false, isOrigin: this.origin === x }));
+      const localOut = this.stations.map(x => ({ s: x.s, prog: this.base + x.prog, zone: x.zone, status: x === this.atStation ? 'at' : (nx && x === nx ? 'next' : x.status), tPass: x.tPass, tAt: x.tAt, dist: x.prog - dp, etaSec: x.prog > dp ? this.eta(x.prog - dp) : null, isDest: x.s === this.dest, isOrigin: this.origin === x }));
+      st.stations = histOut.concat(localOut);
+      const lp = [...st.stations].reverse().find(x => x.status === 'passed');
+      st.lastPassed = lp ? lp.s : null;
       if (this.passedDest) st.phase = 'passed_dest';
       else if (destArrived) st.phase = 'arrived';
       else if (this.atStation) st.phase = 'at_station';
@@ -386,7 +426,7 @@
       if (st.reverse && st.rem > 400) return null;
       if (st.quality === 'lost') return null;
       const thr = this.cfg.minutes * 60;
-      const hit = (st.eta != null && st.eta <= thr) || (st.eta == null && st.rem <= this.cfg.stopFire) || st.rem <= 400;
+      const hit = (st.eta != null && st.eta <= thr && ((st.speed || 0) >= this.cfg.stopped || st.movingRecently || st.rem <= 4000)) || st.rem <= this.cfg.stopFire || st.rem <= 400;
       if (!hit) { this.hits = Math.max(0, this.hits - 1); return null; }
       if (nowMs - this.lastHitT >= this.cfg.minGapMs || this.hits === 0) { this.hits++; this.lastHitT = nowMs; }
       if (this.hits >= this.cfg.confirm) { this.fired = true; return { rem: st.rem, etaMin: st.eta != null ? st.eta / 60 : null }; }

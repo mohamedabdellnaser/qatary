@@ -173,7 +173,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Cairo,system-ui,sans-
  </div>
 </div>
 <div class="ov" id="ovNote"><div class="ovc"><h3>قبل ما تبدأ</h3><p>الأرقام تقديرية من الـ GPS. المحطة اللي بتظهر هي أقرب محطة جاية على الخط، وممكن القطر ما يقفش فيها. التنبيه مساعد وبس: ما تعتمدش عليه لوحده، وخلّي بالك من إعلانات القطر وسؤال الركاب.</p><p>لازم تسمح للتطبيق بالموقع الدقيق والإشعارات، وتشغّل GPS، وتسيب التطبيق شغال.</p><button class="cta" id="noteOk">تمام</button></div></div>
-<div class="ov" id="ovAbout"><div class="ovc about"><h3>عن قطاري</h3><div class="ver">الإصدار 2.0 · صُنع بواسطة محمد عبدالناصر · بيانات الشبكة: ديسمبر 2026</div><p>قطاري رفيقك في قطارات مصر: اختر محطة النزول، وسيتتبع التطبيق موقعك ويُسقطه على خط السكة الحديد ليحسب المسافة والوقت المتبقيين، ويرنّ منبهًا قبل وصولك.</p><div class="honest">يعمل دون إنترنت أثناء الرحلة — يعتمد على GPS هاتفك، والأرقام تقديرية. المنبه مساعد فقط ولا يغني عن متابعة إعلانات القطار. الموقع بيتحسب على الموبايل ومش بيتبعت لأي حد.</div><p>بيانات الخطوط والمحطات من OpenStreetMap (openstreetmap.org/copyright)، مرخّصة بـ ODbL، ومضمّنة داخل التطبيق. بعض المحطات الصغيرة قد لا تكون مسجلة، وبعض المواقع تقريبية.</p><p>للتواصل والملاحظات: <a href="mailto:mohamedabdellnaser1@gmail.com">mohamedabdellnaser1@gmail.com</a></p><button class="cta" id="aboutOk">تمام</button></div></div>
+<div class="ov" id="ovAbout"><div class="ovc about"><h3>عن قطاري</h3><div class="ver">الإصدار 2.0.1 · صُنع بواسطة محمد عبدالناصر · بيانات الشبكة: ديسمبر 2026</div><p>قطاري رفيقك في قطارات مصر: اختر محطة النزول، وسيتتبع التطبيق موقعك ويُسقطه على خط السكة الحديد ليحسب المسافة والوقت المتبقيين، ويرنّ منبهًا قبل وصولك.</p><div class="honest">يعمل دون إنترنت أثناء الرحلة — يعتمد على GPS هاتفك، والأرقام تقديرية. المنبه مساعد فقط ولا يغني عن متابعة إعلانات القطار. الموقع بيتحسب على الموبايل ومش بيتبعت لأي حد.</div><p>بيانات الخطوط والمحطات من OpenStreetMap (openstreetmap.org/copyright)، مرخّصة بـ ODbL، ومضمّنة داخل التطبيق. بعض المحطات الصغيرة قد لا تكون مسجلة، وبعض المواقع تقريبية.</p><p>للتواصل والملاحظات: <a href="mailto:mohamedabdellnaser1@gmail.com">mohamedabdellnaser1@gmail.com</a></p><button class="cta" id="aboutOk">تمام</button></div></div>
 <div class="ov" id="ovArrive"><div class="ovc" style="text-align:center"><div class="big">🚉✨</div><h3 id="arH">وصلت</h3>
  <div style="display:flex;gap:10px;margin:12px 0"><div class="stat" style="flex:1"><div class="k">وقت الوصول</div><div class="v" id="arT">—</div></div><div class="stat" style="flex:1"><div class="k">مدة الرحلة</div><div class="v" id="arD">—</div></div></div>
  <p id="arP"></p><div class="sig" style="padding:2px 0 8px">صُنع بواسطة محمد عبدالناصر</div>
@@ -265,6 +265,7 @@ function update(){
   $('spd').innerHTML=!st.hasPos||q==='lost'?'—':`${nf(Math.round(st.speed*3.6))}<span class=u>كم/س</span>`;
   $('destT').textContent='محطة النزول: '+label(s);
   $('destS').textContent=st.rem!=null?`فاضل ${nf((st.rem/1000).toFixed(st.rem<10000?1:0))} كم`+(st.eta!=null?` · الوصول حوالي ${clock(st.eta)}`:''):'هنحسب أول ما نحدد مكانك';
+  if(mode==='live'&&destId!=null&&st.stations&&st.stations.length){const nowMs=Date.now();if(!window.__svT||nowMs-window.__svT>4000){window.__svT=nowMs;try{localStorage.setItem('qataryTrip',JSON.stringify({destId,minutes,savedAt:nowMs,snap:tr.snapshot()}))}catch(e){}}}
   if(st.rem!=null&&st.total){const r=Math.max(0,Math.min(1,(st.prog||0)/st.total));$('fill').style.width=(r*100)+'%';$('meDot').style.right=(r*100)+'%';$('pDone').textContent=`قطعت ${nf(Math.round((st.prog||0)/1000))} كم`;$('pLeft').textContent=`باقي ${nf(Math.round(st.rem/1000))} كم`;
     const sig=(st.stations||[]).map(x=>x.s.id).join(',');
     if(sig!==tickSig){tickSig=sig;document.querySelectorAll('.prog .tick').forEach(x=>x.remove());const prog=document.querySelector('.prog');(st.stations||[]).forEach(x=>{if(x.prog<=0)return;const t=document.createElement('div');t.className='tick'+(x.isDest?' d':'');t.style.right=(Math.min(1,x.prog/st.total)*100)+'%';prog.appendChild(t)})}}
@@ -298,6 +299,7 @@ function doArrive(passed){if(arrived||destId==null)return;arrived=true;passedArr
   if(NATIVE){try{AndroidGPS.arrived(label(s),ds?'الرحلة '+ds:'')}catch(e){}}}
 window.__nativeArrived=()=>{if(!arrived&&mode==='live'&&destId!=null)doArrive(false)};
 function endTrip(){
+  try{localStorage.removeItem('qataryTrip')}catch(e){}
   mode='setup';
   if(tick){clearInterval(tick);tick=null}
   if(watchId!=null&&navigator.geolocation){try{navigator.geolocation.clearWatch(watchId)}catch(e){}watchId=null}
@@ -349,7 +351,7 @@ function resize(){dpr=Math.min(devicePixelRatio||1,3);W=innerWidth;H=innerHeight
 addEventListener('resize',resize);
 function bearing(p,q){return Math.atan2(q[0]-p[0],q[1]-p[1])}
 let routeCum=null;
-function curPt(){if(st&&st.hasPos&&st.prog!=null&&routePts&&routeCum){const d=Math.max(0,Math.min(st.prog,routeCum[routeCum.length-1]));let i=1;while(i<routeCum.length-1&&routeCum[i]<d)i++;const f=(d-routeCum[i-1])/((routeCum[i]-routeCum[i-1])||1);return [routePts[i-1][0]+f*(routePts[i][0]-routePts[i-1][0]),routePts[i-1][1]+f*(routePts[i][1]-routePts[i-1][1])]}return st&&st.hasPos&&tr.pos?net.pointAt(tr.pos.e,tr.pos.o):null}
+function curPt(){if(st&&st.hasPos&&st.progLocal!=null&&routePts&&routeCum){const d=Math.max(0,Math.min(st.progLocal,routeCum[routeCum.length-1]));let i=1;while(i<routeCum.length-1&&routeCum[i]<d)i++;const f=(d-routeCum[i-1])/((routeCum[i]-routeCum[i-1])||1);return [routePts[i-1][0]+f*(routePts[i][0]-routePts[i-1][0]),routePts[i-1][1]+f*(routePts[i][1]-routePts[i-1][1])]}return st&&st.hasPos&&tr.pos?net.pointAt(tr.pos.e,tr.pos.o):null}
 function aheadPts(d){ // point d meters ahead along route
   if(!routePts)return null;let acc=0;for(let i=1;i<routePts.length;i++){const l=Math.hypot(routePts[i][0]-routePts[i-1][0],routePts[i][1]-routePts[i-1][1]);if(acc+l>=d){const t=(d-acc)/(l||1);return [routePts[i-1][0]+t*(routePts[i][0]-routePts[i-1][0]),routePts[i-1][1]+t*(routePts[i][1]-routePts[i-1][1])]}acc+=l}return routePts[routePts.length-1]}
 function targetCam(){const p=curPt(),anchorY=Math.max(120,Math.min(H*.62,(H-sheetH())*0.72+40));
@@ -505,6 +507,10 @@ function startTrip(){
      e=>{$('pillT').textContent=e.code===1?'الموقع مرفوض':'خطأ GPS';setToast(e.code===1?'لازم تسمح للتطبيق بالوصول للموقع.':'مش قادر أجيب الموقع. اتأكد إن الـGPS شغال.',true)},{enableHighAccuracy:true,maximumAge:2000,timeout:25000})}
   if(!tick)tick=setInterval(update,1500)}
 $('go').onclick=startTrip;
+// resume an interrupted trip (app killed / updated mid-journey)
+try{const sv=JSON.parse(localStorage.getItem('qataryTrip')||'null');
+ if(sv&&sv.destId!=null&&Date.now()-sv.savedAt<12*3600e3&&S[sv.destId]){destId=sv.destId;if(sv.minutes)minutes=sv.minutes;startTrip();tr.restoreTrip(sv.snap);setToast('استكملنا رحلتك إلى '+label(S[destId])+' — المحطات اللي عدّيتها محفوظة.',false)}
+ else if(sv)localStorage.removeItem('qataryTrip')}catch(e){}
 $('noteOk').onclick=()=>{$('ovNote').classList.remove('show');try{localStorage.setItem('qNote2','1')}catch(e){}};
 $('aboutA').onclick=()=>$('ovAbout').classList.add('show');$('aboutOk').onclick=()=>$('ovAbout').classList.remove('show');
 try{if(!localStorage.getItem('qNote2'))$('ovNote').classList.add('show')}catch(e){$('ovNote').classList.add('show')}
