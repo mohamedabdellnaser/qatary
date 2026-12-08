@@ -4,11 +4,16 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.app.NotificationManager;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.PowerManager;
+import android.provider.Settings;
 import android.graphics.Color;
 import android.location.Location;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -25,6 +30,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private static final int REQ = 42;
     private boolean wantStart = false;
+    private boolean pendingAlarm = false;
+    private boolean pageLoaded = false;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -36,7 +43,6 @@ public class MainActivity extends Activity {
             w.setNavigationBarColor(Color.WHITE);
         }
         if (Build.VERSION.SDK_INT >= 26) w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
-        w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         web = new WebView(this);
         setContentView(web);
         WebSettings s = web.getSettings();
@@ -51,7 +57,12 @@ public class MainActivity extends Activity {
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setBackgroundColor(Color.parseColor("#EFE8D8"));
         web.setWebChromeClient(new WebChromeClient());
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView v, String url) {
+                pageLoaded = true;
+                if (pendingAlarm || (TripService.fired && !TripService.arrivedN)) { pendingAlarm = false; alarmUi(); }
+            }
+        });
         web.addJavascriptInterface(new Bridge(), "AndroidGPS");
         web.loadUrl("file:///android_asset/www/index.html");
         TripService.ui = this;
@@ -64,8 +75,18 @@ public class MainActivity extends Activity {
         if (i != null && i.getBooleanExtra("alarm", false)) {
             if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(true); setTurnScreenOn(true); }
             else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
-            alarmUi();
+            if (pageLoaded) alarmUi(); else pendingAlarm = true;
         }
+    }
+
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if ((e.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP || e.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN)
+                && e.getAction() == KeyEvent.ACTION_DOWN && TripService.playerPlaying()) {
+            TripService.stopSound();
+            js("window.__stopAlarmUi&&window.__stopAlarmUi()");
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     void js(final String code) {
@@ -76,7 +97,8 @@ public class MainActivity extends Activity {
     void deliver(Location l) {
         float acc = l.hasAccuracy() ? l.getAccuracy() : 50f;
         String sp = l.hasSpeed() ? String.format(Locale.US, "%.2f", l.getSpeed()) : "null";
-        js(String.format(Locale.US, "window.__nativeFix&&window.__nativeFix(%.7f,%.7f,%.1f,%s,%d)", l.getLatitude(), l.getLongitude(), acc, sp, System.currentTimeMillis()));
+        long ft = l.getTime() > 0 ? l.getTime() : System.currentTimeMillis();
+        js(String.format(Locale.US, "window.__nativeFix&&window.__nativeFix(%.7f,%.7f,%.1f,%s,%d)", l.getLatitude(), l.getLongitude(), acc, sp, ft));
     }
 
     private boolean hasLoc() {
@@ -113,12 +135,62 @@ public class MainActivity extends Activity {
             } });
         }
         @JavascriptInterface public void arm(String name, int minutes, double lat, double lon) {
-            TripService.name = name; TripService.minutes = minutes; TripService.dLat = lat; TripService.dLon = lon;
-            TripService.fired = false; TripService.arrivedN = false; TripService.armed = true; TripService.lastTick = System.currentTimeMillis();
-            TripService.refresh();
+            TripService.armStatic(MainActivity.this, name, minutes, lat, lon);
         }
-        @JavascriptInterface public void disarm() { TripService.armed = false; TripService.refresh(); }
-        @JavascriptInterface public void tick() { TripService.lastTick = System.currentTimeMillis(); }
+        @JavascriptInterface public void disarm() { TripService.armed = false; TripService.saveArm(MainActivity.this); TripService.refresh(); }
+        @JavascriptInterface public void setTripId(String id) { TripService.tripId = id == null ? "" : id; }
+        @JavascriptInterface public String endedTripId() { return TripService.endedTripId(MainActivity.this); }
+        @JavascriptInterface public void setAlarmPrefs(boolean repeat, boolean vibrate, int sound) {
+            TripService.prefRepeat = repeat; TripService.prefVibrate = vibrate; TripService.prefSound = sound; TripService.saveArm(MainActivity.this);
+        }
+        @JavascriptInterface public void updateTrip(int remM, int etaMin, String nextName) { TripService.updateTrip(remM, etaMin, nextName); }
+        @JavascriptInterface public void keepScreen(final boolean on) {
+            runOnUiThread(new Runnable() { public void run() {
+                if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } });
+        }
+        @JavascriptInterface public String locPerm() {
+            if (Build.VERSION.SDK_INT < 23) return "fine";
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) return "fine";
+            if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) return "coarse";
+            return "none";
+        }
+        @JavascriptInterface public boolean notifEnabled() {
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            return Build.VERSION.SDK_INT < 24 || nm.areNotificationsEnabled();
+        }
+        @JavascriptInterface public boolean canFsi() {
+            if (Build.VERSION.SDK_INT < 34) return true;
+            NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            return nm.canUseFullScreenIntent();
+        }
+        @JavascriptInterface public boolean batteryOk() {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            return Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(getPackageName());
+        }
+        @JavascriptInterface public void openSettings(final String kind) {
+            runOnUiThread(new Runnable() { public void run() {
+                try {
+                    Intent i;
+                    if ("location".equals(kind)) {
+                        i = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
+                    } else if ("notifications".equals(kind) && Build.VERSION.SDK_INT >= 26) {
+                        i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                    } else if ("fsi".equals(kind) && Build.VERSION.SDK_INT >= 34) {
+                        i = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + getPackageName()));
+                    } else if ("battery".equals(kind)) {
+                        i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()));
+                    } else {
+                        i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()));
+                    }
+                    startActivity(i);
+                } catch (Exception e) {
+                    try { startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))); } catch (Exception e2) { }
+                }
+            } });
+        }
+        @JavascriptInterface public void tick(int remM, double speedMs) { TripService.lastTick = System.currentTimeMillis(); TripService.tickRemM = remM; TripService.tickSpeedMs = (float) speedMs; }
         @JavascriptInterface public void fire(String name, int remM, int etaMin) {
             if (TripService.inst != null) TripService.fire(TripService.inst, name, remM, etaMin);
             else TripService.fire(MainActivity.this, name, remM, etaMin);
@@ -128,9 +200,8 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void stopAlarm() { TripService.stopSound(); }
         @JavascriptInterface public void stop() {
-            TripService.armed = false;
             TripService s = TripService.inst;
-            if (s != null) s.shutdown(); else TripService.stopSound();
+            if (s != null) s.shutdown(); else { TripService.markEnded(MainActivity.this); TripService.stopSound(); }
         }
     }
 }
