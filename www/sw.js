@@ -1,5 +1,5 @@
 /* قطاري service worker — offline-first. Caches the whole app shell + data + fonts + icons on first load. */
-const CACHE = 'qatary-v1.0.0';
+const CACHE = 'qatary-v2.1.0';
 const ASSETS = [
   './',
   './index.html',
@@ -24,6 +24,19 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
+  const url = new URL(e.request.url);
+  const isCode = /\/(index\.html|core2\.js|net\.js|sw\.js)?$/.test(url.pathname) || url.pathname.endsWith('/');
+  if (isCode) {
+    // network-first for app code so updates reach web users; cache is the offline fallback
+    e.respondWith(
+      fetch(e.request).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        return res;
+      }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html')))
+    );
+    return;
+  }
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then((hit) => {
       if (hit) return hit;
