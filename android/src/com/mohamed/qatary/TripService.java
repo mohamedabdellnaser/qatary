@@ -82,10 +82,10 @@ public class TripService extends Service implements LocationListener {
 
     @Override public void onLocationChanged(Location l) {
         MainActivity u = ui; if (u != null) u.deliver(l);
-        // arrival fallback: page not ticking (web view throttled) and within 300 m of the stop, twice
+        // arrival fallback: page not ticking (web view throttled) and within the 500 m station zone of the stop, twice
         if (armed && !arrivedN && System.currentTimeMillis() - lastTick >= 25000 && !(l.hasAccuracy() && l.getAccuracy() > 100)) {
             float[] ar = new float[1]; Location.distanceBetween(l.getLatitude(), l.getLongitude(), dLat, dLon, ar);
-            aHits = ar[0] <= 300f ? aHits + 1 : 0;
+            aHits = ar[0] <= 500f ? aHits + 1 : 0;
             if (aHits >= 2) { arrive(this, name, ""); MainActivity u3 = ui; if (u3 != null) u3.js("window.__nativeArrived&&window.__nativeArrived()"); }
         }
         // fallback: only when the page has not ticked for 25 s
@@ -94,7 +94,7 @@ public class TripService extends Service implements LocationListener {
         if (l.hasAccuracy() && l.getAccuracy() > 100) return;
         if (l.hasSpeed()) speed = 0.5f * speed + 0.5f * l.getSpeed();
         float[] r = new float[1]; Location.distanceBetween(l.getLatitude(), l.getLongitude(), dLat, dLon, r);
-        boolean hit = (speed >= 2.5f && r[0] / speed <= minutes * 60f) || r[0] <= 400f;
+        boolean hit = (speed >= 2.5f && r[0] / speed <= minutes * 60f) || r[0] <= 500f;
         hits = hit ? hits + 1 : Math.max(0, hits - 1);
         if (hits >= 2) { fire(this, name, Math.round(r[0]), speed >= 2.5f ? Math.round(r[0] / speed / 60f) : -1); }
     }
