@@ -1,5 +1,10 @@
 # Release notes
 
+## 2.2.0 (versionCode 15) — organized UI + online updates
+- Complete UI reorganization after user feedback ("المكان زحمه اوى"): right-side menu (رحلة جديدة، المحطات، سجل الرحلات، الإعدادات، عن التطبيق), each section on its own screen. Home is now just destination card + alarm minutes + start; station search/browse is a full-screen picker; settings (alarm repeat/vibration/sound, data & app updates) live on their own screen; trip log and About are proper screens instead of overlays.
+- Online features (user-requested): station-data auto-update from the project site (fetched when online, cached, applied without reinstalling; manual "update now" in Settings), in-app update check with a banner linking to the new APK (version.json), and destination weather on the home screen (Open-Meteo, fails silently offline). The "يعمل دون إنترنت" label was removed at the user's request; tracking itself still runs on-device GPS.
+- No engine or native changes. Signed with the official Qatary key (SHA-256 187f0a58…1581); installs over 2.1.0.
+
 ## 2.1.0 (versionCode 14) — full review release
 Built after a complete audit of the engine, UI, native service and station data (2026-12-08), fixing everything found in one release instead of drip patches.
 
