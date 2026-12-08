@@ -17,8 +17,8 @@
 #   file name qatary-DEMO-unofficial.apk. It cannot update or replace the official app.
 set -euo pipefail
 
-VERSION_CODE=12
-VERSION_NAME=2.0
+VERSION_CODE=13
+VERSION_NAME=2.0.1
 PACKAGE=com.mohamed.qatary
 EXPECTED_CERT_SHA256=187f0a583a536fce75fb7bda2e57421006649dbfc2a504732afd6be1dabe1581
 
