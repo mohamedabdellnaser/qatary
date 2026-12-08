@@ -97,45 +97,149 @@
       }
       return out;
     }
+    // stations along a route by geometric projection (robust when a station was assigned
+    // to a parallel siding/yard edge instead of the through line). Returns [{s, d, off}].
+    stationsOnRoute(route) {
+      const legs = []; let acc = 0;
+      for (const lg of route.legs) { const len = Math.abs(lg.o1 - lg.o0); legs.push({ e: lg.e, o0: lg.o0, o1: lg.o1, len, start: acc }); acc += len; }
+      const out = [];
+      for (const s of this.S) {
+        let best = null;
+        for (const leg of legs) {
+          const e = this.E[leg.e], lo = Math.min(leg.o0, leg.o1), hi = Math.max(leg.o0, leg.o1);
+          for (let k = 0; k < e.pts.length - 1; k++) {
+            const a0 = e.cum[k], a1 = e.cum[k + 1];
+            if (a1 < lo || a0 > hi) continue;
+            const A = e.pts[k], B = e.pts[k + 1], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy;
+            let tt = l2 ? ((s.p[0] - A[0]) * dx + (s.p[1] - A[1]) * dy) / l2 : 0; tt = Math.max(0, Math.min(1, tt));
+            const along = a0 + tt * Math.sqrt(l2);
+            if (along < lo - 1 || along > hi + 1) continue;
+            const d = Math.hypot(A[0] + tt * dx - s.p[0], A[1] + tt * dy - s.p[1]);
+            if (d <= 350 && (!best || d < best.off)) best = { s, d: leg.start + Math.abs(along - leg.o0), off: d };
+          }
+        }
+        if (best) out.push(best);
+      }
+      out.sort((a, b) => a.d - b.d);
+      const ded = [];
+      for (const x of out) { const last = ded[ded.length - 1]; if (last && Math.abs(x.d - last.d) < 30) { if (x.off < last.off) ded[ded.length - 1] = x; } else ded.push(x); }
+      return ded;
+    }
     routePoints(route) { const pts = []; for (const lg of route.legs) { const a = this.sub(lg.e, lg.o0, lg.o1); for (const p of a) { const q = pts[pts.length - 1]; if (!q || Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.5) pts.push(p); } } return pts; }
   }
 
-  const CFG = { maxAcc: 300, goodAcc: 100, offLine: 1500, maxSpeed: 90, relocateAfter: 4, deadReckonMax: 180, staleWarn: 20, stopped: 2.5, speedWin: 90, stopFire: 1500 };
+  const CFG = { maxAcc: 300, goodAcc: 100, offLine: 1500, maxSpeed: 46, relocateAfter: 3, deadReckonMax: 180, staleWarn: 20, stopped: 2.5, speedWin: 90, stopFire: 1500,
+    zone: 450, zoneMajor: 700, extrapCap: 450, extrapTau: 18, atSpeed: 3.5, departSpeed: 3, approachDist: 1500, approachEta: 150 };
+  const MAJOR = new Set(['رمسيس','الجيزة','الإسكندرية (محطة مصر)','طنطا','المنصورة','أسيوط','سوهاج','الأقصر','أسوان','قنا','المنيا','بني سويف','بنها','الزقازيق','دمنهور','الإسماعيلية','بورسعيد','السويس','الفيوم','كفر الشيخ','دمياط','شبين الكوم','نجع حمادي','ملوي','ديروط','طهطا','جرجا','البلينا','إسنا','أرمنت','أبو حمص','المحلة الكبرى','منوف','زفتى','ميت غمر','قليوب','شبرا الخيمة','حلوان','المعادي','سيدي جابر','دسوق','إيتاي البارود','كوم حمادة','أبو كبير','فاقوس','منيا القمح','بلبيس','ههيا','السنبلاوين','أجا','طلخا','شربين','بلقاس','المنزلة','المطرية','رشيد','إدكو','أبو قير','العامرية','برج العرب','الحمام','الضبعة','مرسى مطروح','سيدي براني','السلوم','وادي النطرون','بدر','النوبارية','السادات','أشمون','الباجور','قويسنا','بركة السبع','تلا','الشهداء','سرس الليان','العياط','الحوامدية','البدرشين','الصف','أطفيح','الواسطى','ناصر','ببا','سمسطا','الفشن','مغاغة','بني مزار','مطاي','سمالوط','أبو قرقاص','ديرمواس','القوصية','منفلوط','أبنوب','الفتح','ساحل سليم','البداري','صدفا','أبو تيج','طما','المراغة','ساقلتة','أخميم','المنشاة','البلينا','دار السلام','فرشوط','أبو تشت','دشنا','قفط','قوص','نقادة','الطود','البياضية','القرنة','أدفو','كوم أمبو','نصر النوبة','دراو','كلابشة','السباعية','الرزيقات','المحاميد','أرمنت','إسنا','الزينية','الطارف']);
+  const zoneOf = s => (s && MAJOR.has(s.ar)) ? CFG.zoneMajor : CFG.zone;
 
+  // Tracker v2.0: route-anchored progress with station zones.
+  // - Progress is measured along one anchored route (route0) from trip start to destination.
+  // - progFix comes only from real GPS fixes (jump-clamped, backward moves need confirmation).
+  // - Displayed progress adds a decayed, capped extrapolation that can never run far ahead
+  //   of the last confirmed fix and stops at a station-zone edge while the train is braking.
+  // - Stations are zones, not points: AT_STATION / departed / passed are explicit states,
+  //   and every trip station stays in the list with its passing time.
   class Tracker {
     constructor(net, cfg) { this.net = net; this.cfg = Object.assign({}, CFG, cfg || {}); this.dest = null; this.reset(); }
-    reset() { this.pos = null; this.lastT = null; this.lastLL = null; this.speed = 0; this.hist = []; this.rejects = 0; this.off = null; this.lastAcc = null; this.rt = null; this.rem = null; this.dirSign = 0; this.reverse = false; this.noRoute = false; }
+    reset() {
+      this.pos = null; this.lastT = null; this.lastLL = null; this.speed = 0; this.hist = []; this.speedHist = [];
+      this.rejects = 0; this.off = null; this.lastAcc = null; this.rt = null; this.rem = null; this.dirSign = 0;
+      this.reverse = false; this.noRoute = false;
+      this.route0 = null; this.legs = []; this.total = null; this.stations = []; this.origin = null;
+      this.progFix = null; this.maxProgFix = null; this.pendingBack = null; this.unmapped = 0; this.progHist = [];
+      this.atStation = null; this.atCount = 0; this.atCand = null; this.events = []; this.stAhead = [];
+      this.phase = 'no_fix'; this.passedDest = false; this.tripStartT = null;
+    }
     setDest(stationId) {
-      this.dest = stationId == null ? null : this.net.S[stationId]; this.rt = null; this.rem = null; this.noRoute = false;
-      if (this.pos && this.dest) this.recompute();
+      this.dest = stationId == null ? null : this.net.S[stationId];
+      this.route0 = null; this.rt = null; this.rem = null; this.noRoute = false; this.reverse = false; this.passedDest = false;
+      this.stations = []; this.origin = null; this.atStation = null; this.progFix = null; this.maxProgFix = null;
+      if (this.pos && this.dest) this.buildRoute(this.pos);
     }
-    recompute() {
+    // ---- route anchoring ----
+    buildRoute(pos, cands) {
       const D = { e: this.dest.e, o: this.dest.off };
-      let r = this.net.route(this.pos, D, this.dirSign);
-      this.reverse = false;
-      if (!r && this.dirSign !== 0) { r = this.net.route(this.pos, D, 0); this.reverse = !!r; }
-      if (!r && this.dirSign === 0) r = null;
-      this.noRoute = !r; this.rt = r; this.rem = r ? r.dist : null;
-      this.stAhead = r ? this.net.stationsOn(r) : [];
+      // At junctions the nearest snap can sit on an edge whose graph path detours hugely.
+      // Try the top snap candidates and keep the shortest route.
+      let r = this.net.route(pos, D, 0);
+      if (cands && cands.length > 1) {
+        const seenE = new Set([pos.e]);
+        for (const cand of cands.slice(0, 5)) {
+          if (seenE.has(cand.e) || cand.off > this.cfg.offLine) continue;
+          seenE.add(cand.e);
+          const r2 = this.net.route({ e: cand.e, o: cand.o }, D, 0);
+          if (r2 && (!r || r2.dist < r.dist)) { r = r2; pos = { e: cand.e, o: cand.o }; }
+        }
+        this.pos = pos;
+      }
+      this.noRoute = !r; this.rt = r; this.route0 = r;
+      if (!r) { this.legs = []; this.stations = []; this.total = null; this.rem = null; return; }
+      let acc = 0; this.legs = r.legs.map(l => { const len = Math.abs(l.o1 - l.o0); const leg = { e: l.e, o0: l.o0, o1: l.o1, len, start: acc, lo: Math.min(l.o0, l.o1), hi: Math.max(l.o0, l.o1) }; acc += len; return leg; });
+      this.total = acc;
+      // station list: stations on the route + origin station just behind the start point (within 900 m)
+      const prev = new Map(this.stations.map(x => [x.s.id, x]));
+      const list = [];
+      const first = this.legs[0];
+      if (first) {
+        const dirn = first.o1 >= first.o0 ? 1 : -1;
+        for (const s of this.net.byEdge[first.e]) {
+          const behind = dirn > 0 ? first.o0 - s.off : s.off - first.o0;
+          if (behind > 0 && behind <= 900) list.push({ s, prog: -behind });
+        }
+      }
+      for (const x of this.net.stationsOnRoute(r)) list.push({ s: x.s, prog: x.d });
+      if (!list.some(x => x.s === this.dest)) list.push({ s: this.dest, prog: acc });
+      list.sort((a, b) => a.prog - b.prog);
+      const seen = new Set();
+      this.stations = list.filter(x => !seen.has(x.s.id) && seen.add(x.s.id)).map(x => {
+        const old = prev.get(x.s.id);
+        return { s: x.s, prog: x.prog, zone: zoneOf(x.s), status: 'upcoming', tPass: old ? old.tPass : null, tAt: old ? old.tAt : null };
+      });
+      this.origin = this.stations.length && this.stations[0].prog <= zoneOf(this.stations[0].s) + 200 ? this.stations[0] : null;
+      this.progFix = 0; this.maxProgFix = 0; this.pendingBack = null;
+      this.refreshStations(this.lastT || Date.now(), true);
     }
+    mapToProg(snap, predicted) {
+      let best = null;
+      for (const leg of this.legs) {
+        if (leg.e !== snap.e) continue;
+        if (snap.o < leg.lo - 250 || snap.o > leg.hi + 250) continue;
+        const p = leg.start + Math.max(0, Math.min(leg.len, Math.abs(snap.o - leg.o0)));
+        if (!best || Math.abs(p - predicted) < Math.abs(best - predicted)) best = p;
+      }
+      return best;
+    }
+    recompute() { /* v2 keeps the anchored route; kept for API compatibility */ }
     update(fix) { // {lat,lon,acc,t(ms),speed(m/s|null)}
       const c = this.cfg; this.lastAcc = fix.acc;
       if (fix.acc != null && fix.acc > c.maxAcc) return this.state(fix.t);
-      const hint = this.pos, cands = this.net.snapAll(fix.lat, fix.lon, Math.max(c.offLine, 50));
+      const cands = this.net.snapAll(fix.lat, fix.lon, Math.max(c.offLine, 50));
       if (!cands.length) { this.off = 99999; return this.state(fix.t); }
-      let s = cands[0];
-      // junction/parallel ambiguity: prefer candidate on current route corridor, else on current edge, within 40 m of the best
-      if (this.rt) { const onRoute = new Set(this.rt.legs.map(l => l.e)); const alt = cands.find(x => x.off <= s.off + 40 && onRoute.has(x.e)); if (alt) s = alt; }
-      else if (hint) { const alt = cands.find(x => x.off <= s.off + 40 && x.e === hint.e); if (alt) s = alt; }
-      this.off = s.off;
-      if (s.off > c.offLine) return this.state(fix.t);
       if (this.lastLL) { // implausible jump check on straight-line motion
         const dt = Math.max(1, (fix.t - this.lastT) / 1000), a = loc(this.lastLL[0], this.lastLL[1]), b = loc(fix.lat, fix.lon);
         const jump = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        if (jump > c.maxSpeed * dt + (fix.acc || 50) + 800) { this.rejects++; if (this.rejects < c.relocateAfter) return this.state(fix.t); this.hist = []; this.rt = null; this.dirSign = 0; this.speed = 0; }
+        if (jump > c.maxSpeed * dt + (fix.acc || 50) + 800) { this.rejects++; if (this.rejects < c.relocateAfter) return this.state(fix.t); this.hist = []; this.speed = 0; this.route0 = null; }
         this.rejects = 0;
       }
+      const dtFix = this.lastT ? Math.max(0.5, (fix.t - this.lastT) / 1000) : 2;
+      // pick snap: on the anchored route near predicted progress, else best snap
+      let s = cands[0], prog = null;
+      if (this.route0 && this.progFix != null) {
+        const predicted = this.progFix + (this.speed >= c.stopped ? this.speed * dtFix : 0);
+        let bestScore = 1e18;
+        for (const cand of cands) {
+          if (cand.off > c.offLine) continue;
+          const p = this.mapToProg(cand, predicted);
+          if (p == null) continue;
+          const score = Math.abs(p - predicted) + cand.off * 0.5;
+          if (score < bestScore) { bestScore = score; s = cand; prog = p; }
+        }
+      }
+      this.off = s.off;
+      if (s.off > c.offLine) return this.state(fix.t);
       const prevPos = this.pos; this.pos = { e: s.e, o: s.o }; this.lastT = fix.t; this.lastLL = [fix.lat, fix.lon]; this.lastLLacc = fix.acc;
+      if (this.tripStartT == null) this.tripStartT = fix.t;
       this.hist.push({ t: fix.t, e: s.e, o: s.o, ll: loc(fix.lat, fix.lon), acc: fix.acc || 0 });
       while (this.hist.length > 1 && fix.t - this.hist[0].t > c.speedWin * 1000) this.hist.shift();
       // speed: GPS speed when trustworthy, else displacement over window
@@ -145,13 +249,91 @@
         const a = this.hist[0], b = this.hist[this.hist.length - 1], dt = (b.t - a.t) / 1000;
         if (dt >= 8) { const dd = Math.hypot(a.ll[0] - b.ll[0], a.ll[1] - b.ll[1]); const noise = Math.max(a.acc, b.acc, 15); const v = dd > noise * 1.5 ? dd / dt : 0; this.speed = 0.6 * this.speed + 0.4 * v; }
       }
-      // direction on current edge from history (same edge only)
-      const same = this.hist.filter(h => h.e === s.e);
-      if (same.length >= 2) { const d = same[same.length - 1].o - same[0].o; if (Math.abs(d) > Math.max(150, (fix.acc || 20) * 3)) this.dirSign = d > 0 ? 1 : -1; }
-      else if (prevPos && prevPos.e !== s.e) this.dirSign = 0; // changed edge: let the destination route pick the way
-      if (this.dest) this.recompute();
+      this.speedHist.push({ t: fix.t, v: this.speed });
+      while (this.speedHist.length > 1 && fix.t - this.speedHist[0].t > 30000) this.speedHist.shift();
+      if (!this.dest) return this.state(fix.t);
+      if (!this.route0) { this.buildRoute(this.pos, cands); return this.state(fix.t); }
+      if (prog == null) { // snap is off the anchored route
+        this.unmapped++;
+        if (this.unmapped >= 3) { this.unmapped = 0; const keep = this.stations; this.buildRoute(this.pos); }
+        return this.state(fix.t);
+      }
+      this.unmapped = 0;
+      // ---- progress filter: fixes are truth, jumps are clamped, backward moves need confirmation ----
+      const delta = prog - this.progFix;
+      const maxFwd = c.maxSpeed * dtFix + (fix.acc || 30) + 120;
+      if (delta >= -80) {
+        this.progFix += Math.min(delta, maxFwd);
+        this.pendingBack = null;
+      } else if (this.pendingBack != null && Math.abs(prog - this.pendingBack) <= 120) {
+        this.progFix = prog; this.pendingBack = null; // two fixes agree: real correction
+      } else {
+        this.pendingBack = prog; // hold position until a second fix confirms the backward move
+      }
+      this.maxProgFix = Math.max(this.maxProgFix == null ? this.progFix : this.maxProgFix, this.progFix);
+      this.progHist.push({ t: fix.t, p: this.progFix });
+      while (this.progHist.length > 1 && fix.t - this.progHist[0].t > 30000) this.progHist.shift();
+      // reverse: progress is genuinely decreasing (moving away), not a one-time GPS correction
+      const pOld = this.progHist.length ? this.progHist[0].p : this.progFix;
+      this.reverse = this.maxProgFix - this.progFix > 500 && this.progFix < pOld - 200 && this.speed >= c.stopped;
+      // self-heal: if a much shorter overall path exists from here, re-anchor the route
+      this.fixCount = (this.fixCount || 0) + 1;
+      if (this.fixCount % 15 === 0 && this.total != null) {
+        const r2 = this.net.route(this.pos, { e: this.dest.e, o: this.dest.off }, 0);
+        if (r2 && this.progFix + r2.dist < this.total - 3000) this.buildRoute(this.pos, cands);
+      }
+      this.refreshStations(fix.t, false);
       return this.state(fix.t);
     }
+    braking() {
+      const h = this.speedHist; if (h.length < 3) return false;
+      const old = h[0].v, now = h[h.length - 1].v;
+      return old > 8 && now < old * 0.7;
+    }
+    dispProg(t) {
+      if (this.progFix == null) return null;
+      const c = this.cfg, age = this.lastT ? Math.max(0, (t - this.lastT) / 1000) : 0;
+      if (this.speed < c.stopped || age <= 0) return this.progFix;
+      let ex = this.speed * c.extrapTau * (1 - Math.exp(-age / c.extrapTau));
+      ex = Math.min(ex, c.extrapCap);
+      if (this.braking()) { // never extrapolate into the next station zone while braking for it
+        const nx = this.stations.find(x => x.prog - x.zone > this.progFix);
+        if (nx) ex = Math.min(ex, Math.max(0, nx.prog - nx.zone - this.progFix));
+      }
+      return Math.min(this.progFix + ex, this.total == null ? this.progFix + ex : this.total);
+    }
+    refreshStations(t, fresh) {
+      if (!this.stations.length || this.progFix == null) return;
+      const c = this.cfg;
+      // at-station detection (fix-based, needs low speed; two consecutive evals unless fresh start)
+      let at = null;
+      for (const x of this.stations) {
+        if (Math.abs(this.progFix - x.prog) <= x.zone + 120 && this.speed < c.atSpeed) { at = x; break; }
+      }
+      if (at) { this.atCount = this.atCand === at ? this.atCount + 1 : 1; this.atCand = at; if (fresh || this.atCount >= 2) this.atStation = at; }
+      else { this.atCount = 0; this.atCand = null; if (this.atStation && (this.progFix > this.atStation.prog + this.atStation.zone + 80 || this.progFix < this.atStation.prog - this.atStation.zone - 200)) this.atStation = null; }
+      for (const x of this.stations) {
+        const beyond = this.progFix > x.prog + x.zone + 60;
+        const before = this.progFix < x.prog - x.zone - 60;
+        if (this.atStation === x) {
+          if (x.status !== 'at') { x.status = 'at'; x.tAt = x.tAt || t; this.events.push({ type: 'at_station', station: x.s, t }); }
+        } else if (beyond) {
+          if (x.status !== 'passed') { const wasAt = x.status === 'at'; x.status = 'passed'; x.tPass = x.tPass || t; this.events.push({ type: wasAt ? 'departed' : 'passed', station: x.s, t }); }
+        } else if (before) {
+          if (x.status === 'passed' || x.status === 'at') { x.status = 'upcoming'; x.tPass = null; x.tAt = null; }
+          else x.status = 'upcoming';
+        } else if (x.status === 'at' && this.atStation !== x) {
+          x.status = 'upcoming';
+        }
+      }
+      // destination arrival / passed
+      const destX = this.stations.find(x => x.s === this.dest);
+      this.passedDest = !!(destX && this.progFix > destX.prog + destX.zone + 400);
+      // compat: stations ahead for map highlighting
+      const dp = this.dispProg(t);
+      this.stAhead = this.stations.filter(x => x.status !== 'passed').map(x => ({ s: x.s, d: Math.max(0, x.prog - dp) }));
+    }
+    drainEvents() { const e = this.events; this.events = []; return e; }
     quality(t) {
       if (!this.pos) return 'none';
       if (this.off != null && this.off > this.cfg.offLine && this.lastT == null) return 'offline';
@@ -165,14 +347,29 @@
     state(t) {
       const q = this.quality(t), onLine = this.off == null || this.off <= this.cfg.offLine;
       const age = this.lastT ? (t - this.lastT) / 1000 : null;
-      const st = { quality: q, onLine, off: this.off, acc: this.lastAcc, speed: this.speed, ageSec: age, rem: null, eta: null, next: null, distNext: null, etaNext: null, noRoute: this.noRoute, reverse: this.reverse, hasPos: !!this.pos };
-      if (!this.pos || !this.rt) return st;
-      const dr = Math.min(Math.max(0, age || 0), this.cfg.deadReckonMax) * (this.speed >= this.cfg.stopped ? this.speed : 0);
-      const adv = q === 'lost' ? 0 : dr;
-      st.rem = Math.max(0, this.rem - adv); st.eta = this.eta(st.rem);
-      const ahead = this.stAhead.filter(x => x.d - adv > 40);
-      if (ahead.length) { st.next = ahead[0].s; st.distNext = ahead[0].d - adv; st.etaNext = this.eta(st.distNext); }
-      st.atDest = st.rem < 150;
+      const st = { quality: q, onLine, off: this.off, acc: this.lastAcc, speed: this.speed, ageSec: age, rem: null, eta: null, next: null, distNext: null, etaNext: null, noRoute: this.noRoute, reverse: this.reverse, hasPos: !!this.pos,
+        phase: 'no_fix', atStation: null, origin: this.origin ? this.origin.s : null, stations: [], prog: null, total: this.total, lastPassed: null, passedDest: this.passedDest, atDest: false };
+      if (!this.pos || !this.route0 || this.progFix == null) return st;
+      const dp = this.dispProg(t);
+      st.prog = dp;
+      st.rem = Math.max(0, this.total - dp); st.eta = this.eta(st.rem);
+      const destX = this.stations.find(x => x.s === this.dest);
+      const destArrived = destX && (this.atStation === destX || (this.progFix >= destX.prog - destX.zone && age != null && age < 25) || st.rem <= 250);
+      st.atDest = !!destArrived || this.passedDest;
+      // next station: first upcoming after current position (or after the station we are at)
+      const fromProg = this.atStation ? this.atStation.prog : dp;
+      const nx = this.stations.find(x => x.status !== 'passed' && x !== this.atStation && x.prog > fromProg + 40);
+      if (nx) { st.next = nx.s; st.distNext = Math.max(0, nx.prog - fromProg); st.etaNext = this.eta(st.distNext); }
+      const passed = this.stations.filter(x => x.status === 'passed');
+      st.lastPassed = passed.length ? passed[passed.length - 1].s : null;
+      st.atStation = this.atStation ? this.atStation.s : null;
+      st.stations = this.stations.map(x => ({ s: x.s, prog: x.prog, zone: x.zone, status: x === this.atStation ? 'at' : (nx && x === nx ? 'next' : x.status), tPass: x.tPass, tAt: x.tAt, dist: x.prog - dp, etaSec: x.prog > dp ? this.eta(x.prog - dp) : null, isDest: x.s === this.dest, isOrigin: this.origin === x }));
+      if (this.passedDest) st.phase = 'passed_dest';
+      else if (destArrived) st.phase = 'arrived';
+      else if (this.atStation) st.phase = 'at_station';
+      else if (nx && (st.distNext <= this.cfg.approachDist || (st.etaNext != null && st.etaNext <= this.cfg.approachEta))) st.phase = 'approaching';
+      else st.phase = 'en_route';
+      this.phase = st.phase;
       return st;
     }
   }
@@ -185,7 +382,8 @@
     setMinutes(m) { this.cfg.minutes = m; if (!this.fired) this.hits = 0; }
     // returns null or {reason,rem,etaMin}
     eval(st, nowMs) {
-      if (!this.armed || this.fired || st.rem == null || st.reverse) return null;
+      if (!this.armed || this.fired || st.rem == null) return null;
+      if (st.reverse && st.rem > 400) return null;
       if (st.quality === 'lost') return null;
       const thr = this.cfg.minutes * 60;
       const hit = (st.eta != null && st.eta <= thr) || (st.eta == null && st.rem <= this.cfg.stopFire) || st.rem <= 400;
