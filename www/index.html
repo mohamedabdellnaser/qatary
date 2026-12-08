@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#14264C">
-<meta name="description" content="منبه نزول لركاب قطارات مصر يعمل دون إنترنت: اختر محطة النزول وتابع المسافة والوقت المتبقيين على الخط.">
+<meta name="description" content="منبه نزول لركاب قطارات مصر: اختر محطة النزول وتابع المسافة والوقت المتبقيين على الخط، مع تحديثات وجو محطة النزول.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -82,6 +82,37 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Cairo,system-ui,sans-
 .ov.show{display:flex}
 .ovc{background:#fff;border-radius:20px;padding:20px 20px 16px;max-width:420px;width:100%;max-height:86vh;overflow:auto;direction:rtl;line-height:1.7;font-size:14px;color:#1c2b33}
 .ovc h3{margin:0 0 8px;font-size:18px}.ovc p{margin:0 0 8px}.ovc .cta{margin:10px 0 0;width:100%;box-sizing:border-box;display:block}
+
+/* 2.2.0 — organized screens + side menu */
+#menuBtn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;width:44px;height:44px;border-radius:13px;font-size:21px;cursor:pointer;flex:none}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.scrScroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 18px}
+.scrHead{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
+.scrHead h2{font-size:20px;font-weight:900;color:var(--navy);margin:0}
+.backBtn{background:#EEF2F3;border:0;border-radius:11px;padding:8px 13px;font:inherit;font-weight:800;color:var(--brand);cursor:pointer}
+#destCard{width:100%;text-align:right;background:#fff;border:2px solid #DCE8E6;border-radius:18px;padding:16px;font:inherit;cursor:pointer;display:flex;align-items:center;gap:10px;box-shadow:0 4px 16px rgba(20,38,76,.07)}
+#destCard .dcK{display:block;font-size:12.5px;font-weight:800;color:var(--mut)}
+#destCardT{display:block;font-size:21px;font-weight:900;color:var(--navy);margin-top:2px}
+#destCard .dcGo{margin-inline-start:auto;background:var(--navy);color:#fff;border-radius:11px;padding:9px 14px;font-weight:800;font-size:14px;flex:none}
+#wxLine{margin-top:10px;background:#EAF3F0;border-radius:13px;padding:10px 13px;font-weight:700;color:#0B5D52;font-size:14px}
+#updBanner{margin:12px 16px 0;background:#FFF1D6;border:1px solid #F2D98C;border-radius:14px;padding:11px 13px;font-weight:800;color:#6a4a00;display:flex;align-items:center;gap:10px}
+#updBanner button{margin-inline-start:auto;background:var(--navy);color:#fff;border:0;border-radius:10px;padding:8px 13px;font:inherit;font-weight:800;cursor:pointer;flex:none}
+.setGroup{background:#fff;border:1px solid #E7EEE9;border-radius:16px;padding:12px;margin-bottom:12px}
+.setGroup .k{padding:2px 4px 8px}
+.setRow{display:flex;width:100%;align-items:center;justify-content:space-between;background:#F4F8F7;border:0;border-radius:12px;padding:13px 14px;font:inherit;font-weight:800;color:var(--navy);cursor:pointer;margin-bottom:8px;text-align:right}
+.setRow:last-child{margin-bottom:0}
+.setInfo{font-weight:700;color:#44555F;padding:4px 4px 10px;font-size:14px;line-height:1.7}
+#scrim{position:fixed;inset:0;background:rgba(10,25,35,.45);z-index:55}
+#drawer{position:fixed;top:0;right:0;height:100dvh;width:min(80vw,320px);background:#fff;z-index:60;transform:translateX(105%);transition:transform .28s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));box-shadow:-10px 0 30px rgba(10,30,40,.25)}
+#drawer.open{transform:none}
+.drHead{display:flex;align-items:center;gap:11px;padding-bottom:14px;border-bottom:1px solid #ECE7DA;margin-bottom:10px}
+.drHead .logo{width:46px;height:46px;border-radius:13px}
+.drHead b{display:block;font-size:19px;color:var(--navy)}
+.drHead span{font-size:12px;color:var(--mut);font-weight:700}
+.drItem{display:flex;align-items:center;gap:10px;width:100%;text-align:right;background:transparent;border:0;border-radius:13px;padding:13px 12px;font:inherit;font-size:16.5px;font-weight:800;color:var(--ink);cursor:pointer}
+.drItem.on{background:#EAF3F0;color:var(--brand)}
+.drFoot{margin-top:auto;font-size:12px;color:var(--mut);font-weight:700;line-height:1.8;padding-top:12px;border-top:1px solid #ECE7DA}
+#logStats{font-weight:800;color:#0B5D52;margin:4px 0 10px;line-height:1.8}
 </style><style>
 #setup{position:fixed;inset:0;z-index:15;background:#F7F4EC;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 .sh{background:linear-gradient(135deg,#0B5D52,#0F7364);color:#fff;padding:16px 18px 14px}
@@ -158,44 +189,102 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:Cairo,system-ui,sans-
 </div>
 
 <div id="setup">
- <div class="sh"><div class="brandbar"><img class="logo" src="icons/icon-192.png" alt="شعار قطاري"><div><h1>قطاري</h1><div class="tag">رفيقك في قطارات مصر · صُنع بواسطة محمد عبدالناصر</div></div><button id="setupClose" style="display:none;margin-inline-start:auto;background:#EAF3F0;border:0;border-radius:12px;padding:8px 14px;font:inherit;font-weight:800;color:#0B5D52;cursor:pointer">رجوع للرحلة ✕</button></div>
-  <div id="readyCard" style="display:none;background:#FFF6DC;border:1px solid #F2D98C;border-radius:14px;padding:10px 12px;margin:10px 0"></div>
-  <p>اختار المحطة اللي هتنزل فيها الأول، وهنصحّيك قبل ما توصل. <span class="offline-badge">يعمل دون إنترنت · يعتمد على GPS هاتفك</span></p>
-  <input class="srch" id="q" type="search" placeholder="ابحث عن محطة النزول… (مثلاً: أسيوط، دمنهور)" autocomplete="off"></div>
- <div class="recents" id="repeatTrip" style="display:none"><div class="chips" id="repChips"></div></div>
- <div class="recents" id="favs" style="display:none"><div class="k">المفضلة ⭐</div><div class="chips" id="fChips"></div></div>
- <div class="recents" id="recents" style="display:none"><div class="k">محطات أخيرة</div><div class="chips" id="rChips"></div></div>
- <div class="chips" id="chips"></div>
- <div id="slist"></div>
- <div class="sb">
-  <div class="dline" id="sel">لسه ما اخترتش محطة</div>
-  <div class="mrow"><span>نبّهني قبل الوصول بـ</span><div class="step"><button id="mMinus">−</button><span id="mVal">١٠ دقيقة</span><button id="mPlus">+</button></div></div>
-  <div class="mch" id="mch"></div>
-  <div style="display:flex;gap:8px;margin-top:10px">
-   <button id="setRepeat" style="flex:1;background:#EAF3F0;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:800;color:#0B5D52;cursor:pointer"></button>
-   <button id="setVibrate" style="flex:1;background:#EAF3F0;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:800;color:#0B5D52;cursor:pointer"></button>
-   <button id="setSound" style="flex:1;background:#EAF3F0;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:800;color:#0B5D52;cursor:pointer"></button>
+ <div class="sh"><div class="brandbar"><button id="menuBtn" aria-label="القائمة">☰</button><img class="logo" src="icons/icon-192.png" alt="شعار قطاري"><div><h1>قطاري</h1><div class="tag">رفيقك في قطارات مصر · صُنع بواسطة محمد عبدالناصر</div></div><button id="setupClose" style="display:none;margin-inline-start:auto;background:#EAF3F0;border:0;border-radius:12px;padding:8px 14px;font:inherit;font-weight:800;color:#0B5D52;cursor:pointer">رجوع للرحلة ✕</button></div></div>
+ <div id="updBanner" style="display:none"><span id="updTxt"></span><button id="updGo">حدّث دلوقتي</button></div>
+
+ <div class="screen" id="scrHome">
+  <div class="scrScroll">
+   <div id="readyCard" style="display:none;background:#FFF6DC;border:1px solid #F2D98C;border-radius:14px;padding:10px 12px;margin-bottom:12px"></div>
+   <button id="destCard"><span><span class="dcK">محطة النزول</span><span id="destCardT">اختر محطتك</span></span><span class="dcGo">اختيار ›</span></button>
+   <div id="wxLine" style="display:none"></div>
+   <div class="recents" id="repeatTrip" style="display:none;padding:12px 0 0"><div class="chips" id="repChips"></div></div>
+   <div class="recents" id="favs" style="display:none;padding:12px 0 0"><div class="k">المفضلة ⭐</div><div class="chips" id="fChips"></div></div>
   </div>
-  <button class="cta ghost" id="logBtn" style="margin-top:8px">📒 سجل الرحلات</button>
-  <button class="cta" id="go" disabled>ابدأ الرحلة وفعّل التنبيه</button>
-  <button class="cta ghost" id="demo" style="margin-top:8px;display:none">جرّب برحلة تجريبية</button>
-  <button class="alink" id="aboutA">© مساهمو OpenStreetMap · ODbL · عن التطبيق</button>
+  <div class="sb">
+   <div class="dline" id="sel">لسه ما اخترتش محطة</div>
+   <div class="mrow"><span>نبّهني قبل الوصول بـ</span><div class="step"><button id="mMinus">−</button><span id="mVal">١٠ دقيقة</span><button id="mPlus">+</button></div></div>
+   <div class="mch" id="mch"></div>
+   <button class="cta" id="go" disabled>ابدأ الرحلة وفعّل التنبيه</button>
+   <button class="cta ghost" id="demo" style="margin-top:8px;display:none">جرّب برحلة تجريبية</button>
+  </div>
+ </div>
+
+ <div class="screen" id="scrPicker" style="display:none">
+  <div class="scrHead"><button class="backBtn" data-go="home">رجوع ›</button><h2>اختر محطة النزول</h2></div>
+  <div style="padding:8px 16px 0"><input class="srch" id="q" type="search" placeholder="ابحث عن محطة… (مثلاً: أسيوط، دمنهور، بشتيل)" autocomplete="off" style="border:1.5px solid #DCE8E6"></div>
+  <div class="recents" id="recents" style="display:none"><div class="k">محطات أخيرة</div><div class="chips" id="rChips"></div></div>
+  <div class="k" style="padding:12px 18px 0">محطات رئيسية</div>
+  <div class="chips" id="chips"></div>
+  <div id="slist"></div>
+ </div>
+
+ <div class="screen" id="scrLog" style="display:none">
+  <div class="scrHead"><button class="backBtn" data-go="home">رجوع ›</button><h2>📒 سجل الرحلات</h2></div>
+  <div class="scrScroll"><div id="logStats"></div><div id="logList"></div>
+  <button class="cta ghost" id="logClear" style="margin-top:10px">مسح السجل كله</button></div>
+ </div>
+
+ <div class="screen" id="scrLogDetail" style="display:none">
+  <div class="scrHead"><button class="backBtn" data-go="log">رجوع ›</button><h2 id="ldH">رحلة</h2></div>
+  <div class="scrScroll"><div id="ldBody"></div>
+  <button class="cta" id="ldCopy" style="margin-top:10px">انسخ ملخص الرحلة</button>
+  <button class="cta ghost" id="ldDel" style="margin-top:8px">امسح الرحلة دي</button></div>
+ </div>
+
+ <div class="screen" id="scrSettings" style="display:none">
+  <div class="scrHead"><button class="backBtn" data-go="home">رجوع ›</button><h2>الإعدادات</h2></div>
+  <div class="scrScroll">
+   <div class="setGroup"><div class="k">المنبه</div>
+    <button class="setRow" id="setRepeat"></button>
+    <button class="setRow" id="setVibrate"></button>
+    <button class="setRow" id="setSound"></button>
+   </div>
+   <div class="setGroup"><div class="k">التحديثات والبيانات</div>
+    <div class="setInfo" id="dataInfo"></div>
+    <button class="setRow" id="updDataBtn">حدّث بيانات المحطات دلوقتي</button>
+    <button class="setRow" id="updAppBtn">تحقق من تحديثات التطبيق</button>
+   </div>
+   <div class="setGroup"><div class="k">عن النسخة</div><div class="setInfo">قطاري · الإصدار 2.2.0<br>صُنع بواسطة محمد عبدالناصر</div></div>
+  </div>
+ </div>
+
+ <div class="screen" id="scrAbout" style="display:none">
+  <div class="scrHead"><button class="backBtn" data-go="home">رجوع ›</button><h2>عن قطاري</h2></div>
+  <div class="scrScroll"><div class="about">
+   <div class="ver">الإصدار 2.2.0 · صُنع بواسطة محمد عبدالناصر · بيانات الشبكة: ديسمبر 2026</div>
+   <p>قطاري رفيقك في قطارات مصر: اختر محطة النزول، وسيتتبع التطبيق موقعك ويُسقطه على خط السكة الحديد ليحسب المسافة والوقت المتبقيين، ويرنّ منبهًا قبل وصولك.</p>
+   <div class="honest">الموقع بيتحسب على موبايلك ومش بيتبعت لأي حد. الأرقام تقديرية والمنبه مساعد فقط — تابع إعلانات القطار دايماً. التطبيق بيحدّث بيانات المحطات وبيجيب جو محطة النزول لما النت يكون شغال.</div>
+   <p>بيانات الخطوط والمحطات من OpenStreetMap (openstreetmap.org/copyright)، مرخّصة بـ ODbL. بعض المحطات الصغيرة قد لا تكون مسجلة، وبعض المواقع تقريبية.</p>
+   <p>للتواصل والملاحظات: <a href="mailto:mohamedabdellnaser1@gmail.com">mohamedabdellnaser1@gmail.com</a></p>
+  </div></div>
  </div>
 </div>
+<div id="scrim" style="display:none"></div>
+<nav id="drawer">
+ <div class="drHead"><img class="logo" src="icons/icon-192.png" alt=""><div><b>قطاري</b><span>رفيقك في قطارات مصر</span></div></div>
+ <button class="drItem on" data-go="home">🚆 رحلة جديدة</button>
+ <button class="drItem" data-go="picker">🔎 المحطات</button>
+ <button class="drItem" data-go="log">📒 سجل الرحلات</button>
+ <button class="drItem" data-go="settings">⚙️ الإعدادات</button>
+ <button class="drItem" data-go="about">ℹ️ عن التطبيق</button>
+ <div class="drFoot">صُنع بواسطة محمد عبدالناصر<br>بيانات الخريطة © مساهمو OpenStreetMap · ODbL</div>
+</nav>
 <div class="ov" id="ovNote"><div class="ovc"><h3>قبل ما تبدأ</h3><p>الأرقام تقديرية من الـ GPS. المحطة اللي بتظهر هي أقرب محطة جاية على الخط، وممكن القطر ما يقفش فيها. التنبيه مساعد وبس: ما تعتمدش عليه لوحده، وخلّي بالك من إعلانات القطر وسؤال الركاب.</p><p>لازم تسمح للتطبيق بالموقع الدقيق والإشعارات، وتشغّل GPS، وتسيب التطبيق شغال.</p><button class="cta" id="noteOk">تمام</button></div></div>
-<div class="ov" id="ovAbout"><div class="ovc about"><h3>عن قطاري</h3><div class="ver">الإصدار 2.1.0 · صُنع بواسطة محمد عبدالناصر · بيانات الشبكة: ديسمبر 2026</div><p>قطاري رفيقك في قطارات مصر: اختر محطة النزول، وسيتتبع التطبيق موقعك ويُسقطه على خط السكة الحديد ليحسب المسافة والوقت المتبقيين، ويرنّ منبهًا قبل وصولك.</p><div class="honest">يعمل دون إنترنت أثناء الرحلة — يعتمد على GPS هاتفك، والأرقام تقديرية. المنبه مساعد فقط ولا يغني عن متابعة إعلانات القطار. الموقع بيتحسب على الموبايل ومش بيتبعت لأي حد.</div><p>بيانات الخطوط والمحطات من OpenStreetMap (openstreetmap.org/copyright)، مرخّصة بـ ODbL، ومضمّنة داخل التطبيق. بعض المحطات الصغيرة قد لا تكون مسجلة، وبعض المواقع تقريبية.</p><p>للتواصل والملاحظات: <a href="mailto:mohamedabdellnaser1@gmail.com">mohamedabdellnaser1@gmail.com</a></p><button class="cta" id="aboutOk">تمام</button></div></div>
+
 <div class="ov" id="ovArrive"><div class="ovc" style="text-align:center"><div class="big">🚉✨</div><h3 id="arH">وصلت</h3>
  <div style="display:flex;gap:10px;margin:12px 0"><div class="stat" style="flex:1"><div class="k">وقت الوصول</div><div class="v" id="arT">—</div></div><div class="stat" style="flex:1"><div class="k">مدة الرحلة</div><div class="v" id="arD">—</div></div></div>
  <p id="arP"></p><div class="sig" style="padding:2px 0 8px">صُنع بواسطة محمد عبدالناصر</div>
  <button class="cta" id="arNew">رحلة جديدة</button><button class="cta ghost" id="arOk" style="margin-top:8px">تمام، إنهاء الرحلة</button></div></div>
 <div class="ov" id="ovEnd"><div class="ovc" style="text-align:center"><div class="big">⏹</div><h3>إنهاء الرحلة؟</h3><p>هيتوقف تتبع الموقع والتنبيه، وترجع لشاشة اختيار المحطة.</p><button class="cta" id="endYes">إنهاء الرحلة</button><button class="cta ghost" id="endNo" style="margin-top:8px">رجوع</button></div></div>
 <div class="ov" id="ovRetarget"><div class="ovc" style="text-align:center"><div class="big">🔀</div><h3 id="rtH">تغيّر محطة النزول؟</h3><p id="rtP"></p><button class="cta" id="rtYes">أيوه، غيّرها</button><button class="cta ghost" id="rtNo" style="margin-top:8px">لأ، خليها</button></div></div>
-<div class="ov" id="ovLog"><div class="ovc" style="max-height:86vh;display:flex;flex-direction:column"><h3>📒 سجل الرحلات</h3><div id="logStats" style="font-weight:800;color:#0B5D52;margin-bottom:8px"></div><div id="logList" style="overflow:auto;flex:1"></div><button class="cta ghost" id="logClear" style="margin-top:8px">مسح السجل كله</button><button class="cta" id="logClose" style="margin-top:8px">تمام</button></div></div>
-<div class="ov" id="ovLogDetail"><div class="ovc" style="max-height:86vh;display:flex;flex-direction:column"><h3 id="ldH">رحلة</h3><div id="ldBody" style="overflow:auto;flex:1"></div><button class="cta" id="ldCopy" style="margin-top:8px">انسخ ملخص الرحلة</button><button class="cta ghost" id="ldDel" style="margin-top:8px">امسح الرحلة دي</button><button class="cta ghost" id="ldClose" style="margin-top:8px">رجوع</button></div></div>
+
+
 <div class="ov ovA" id="ovAlarm"><div class="ovc"><div class="big">🚆🔔</div><h3 id="alH">قربت!</h3><p id="alP"></p><button class="cta" id="alStop">تمام، سكّت المنبه</button></div></div>
 <script src="net.js"></script><script src="core2.js"></script>
 <script>
-const NETD=NET,QC=QCore,net=new QC.Net(NETD),tr=new QC.Tracker(net),al=new QC.Alarm(),S=net.S;
+const APP_VERSION='2.2.0',APP_CODE=15;
+let NETD=NET;try{const _qn=JSON.parse(localStorage.getItem('qNet')||'null');if(_qn&&_qn.stations&&_qn.edges&&_qn.stations.length>=NET.stations.length)NETD=_qn}catch(e){}
+const QC=QCore;let net=new QC.Net(NETD),tr=new QC.Tracker(net),al=new QC.Alarm(),S=net.S;
 const $=id=>document.getElementById(id);
 const nf=n=>Number(n).toLocaleString('ar-EG');
 const NATIVE=!!window.AndroidGPS;
@@ -234,7 +323,7 @@ function renderList(){const q=norm($('q').value),el=$('slist');el.innerHTML='';l
   if(!n)el.innerHTML='<div class="attr" style="padding:30px">مفيش محطة بالاسم ده. جرّب كتابة تانية. بعض المحطات الصغيرة مش متسجلة بأسمائها.</div>'}
 function recents(){try{return JSON.parse(localStorage.getItem('qRecent')||'[]').filter(id=>S[id])}catch(e){return[]}}
 function renderRecents(){const r=recents(),w=$('recents');if(!r.length){w.style.display='none';return}w.style.display='block';const el=$('rChips');el.innerHTML='';r.forEach(id=>{const b=document.createElement('button');b.className='chip'+(destId===id?' on':'');b.textContent=label(S[id]);b.onclick=()=>pick(id);el.appendChild(b)})}
-function pick(id){destId=id;const s=S[id];$('sel').textContent='محطة النزول: '+label(s)+(s.approx?' (موقع تقريبي)':'');$('go').disabled=false;try{const r=[id,...recents().filter(x=>x!==id)].slice(0,5);localStorage.setItem('qRecent',JSON.stringify(r))}catch(e){}renderRecents();renderFavs();renderChips();renderList()}
+function pick(id){destId=id;const s=S[id];$('sel').textContent='محطة النزول: '+label(s)+(s.approx?' (موقع تقريبي)':'');$('destCardT').textContent=label(s);$('go').disabled=false;try{const r=[id,...recents().filter(x=>x!==id)].slice(0,5);localStorage.setItem('qRecent',JSON.stringify(r))}catch(e){}renderRecents();renderFavs();renderChips();renderList();showScreen('home');fetchWeather()}
 $('q').oninput=renderList;
 const MCH=[5,10,15,20,30];
 function renderMin(){$('mVal').textContent=nf(minutes)+' دقيقة';const el=$('mch');el.innerHTML='';MCH.forEach(m=>{const b=document.createElement('button');b.textContent=nf(m);b.className=m===minutes?'on':'';b.onclick=()=>setMin(m);el.appendChild(b)})}
@@ -399,7 +488,7 @@ $('rtYes').onclick=()=>{$('ovRetarget').classList.remove('show');if(retargetId!=
 $('rtNo').onclick=()=>$('ovRetarget').classList.remove('show');
 $('alChip').onclick=openSetup;
 function renderRepeat(){const w=$('repeatTrip');const log=readLog();if(!log.length||!S[log[0].destId]){w.style.display='none';return}w.style.display='block';const el=$('repChips');el.innerHTML='';const b=document.createElement('button');b.className='chip'+(destId===log[0].destId?' on':'');b.textContent='🔁 كرر آخر رحلة: '+log[0].originName+' ← '+log[0].destName;b.onclick=()=>pick(log[0].destId);el.appendChild(b)}
-function openSetup(){$('setup').style.display='flex';$('go').textContent=mode==='live'?'تحديث المحطة والتنبيه':'ابدأ الرحلة وفعّل التنبيه';$('setupClose').style.display=mode==='live'?'block':'none';renderRecents();renderFavs();renderRepeat();renderChips();renderList();renderMin();renderQSet();renderReady()}
+function openSetup(){$('setup').style.display='flex';$('go').textContent=mode==='live'?'تحديث المحطة والتنبيه':'ابدأ الرحلة وفعّل التنبيه';$('setupClose').style.display=mode==='live'?'block':'none';showScreen('home');renderRecents();renderFavs();renderRepeat();renderChips();renderList();renderMin();renderQSet();renderReady();renderDataInfo();if(destId!=null)fetchWeather()}
 $('setupClose').onclick=()=>{$('setup').style.display='none'};
 function renderReady(){const c=$('readyCard');if(!NATIVE){c.style.display='none';return}
   const items=[];
@@ -588,7 +677,7 @@ try{const sv=JSON.parse(localStorage.getItem('qataryTrip')||'null');
  if(sv&&sv.destId!=null&&Date.now()-sv.savedAt<12*3600e3&&S[sv.destId]&&!endedNatively){destId=sv.destId;if(sv.minutes)minutes=sv.minutes;startTrip();tripId=sv.tripId||tripId;if(NATIVE){try{AndroidGPS.setTripId(tripId)}catch(e){}}tr.restoreTrip(sv.snap);tripT0=sv.tripT0||null;maxSpd=sv.maxSpd||0;if(sv.alarmFired){alarmFiredFlag=true;firedT=sv.firedT;remAtFireM=sv.remAtFireM;al.fired=true}setToast('استكملنا رحلتك إلى '+label(S[destId])+' — المحطات اللي عدّيتها محفوظة.',false,5000,true)}
  else if(sv)localStorage.removeItem('qataryTrip')}catch(e){}
 $('noteOk').onclick=()=>{$('ovNote').classList.remove('show');try{localStorage.setItem('qNote2','1')}catch(e){}};
-$('aboutA').onclick=()=>$('ovAbout').classList.add('show');$('aboutOk').onclick=()=>$('ovAbout').classList.remove('show');
+
 try{if(!localStorage.getItem('qNote2'))$('ovNote').classList.add('show')}catch(e){$('ovNote').classList.add('show')}
 $('attr').innerHTML='© مساهمو OpenStreetMap · ODbL';
 // ---------- trip log ----------
@@ -631,13 +720,13 @@ function showLogDetail(id){const x=readLog().find(y=>y.id===id);if(!x)return;log
   let h=`<div style="line-height:1.9"><b>التاريخ:</b> ${fmtDT(x.startT)}<br><b>الوصول:</b> ${fmtT(x.endT)} · <b>المدة:</b> ${fmtDur(x.durationMin)}<br><b>المسافة:</b> ${nf(x.distanceKm)} كم · <b>أعلى سرعة:</b> ${nf(x.maxSpeedKmh)} كم/س · <b>المتوسط:</b> ${nf(x.avgSpeedKmh)} كم/س<br><b>النتيجة:</b> ${OUTC[x.outcome]||x.outcome}<br><b>المنبه:</b> ${x.alarmFired?('اشتغل الساعة '+fmtT(x.firedT)+' قبل الوصول بـ '+nf(x.alarmLeadMin)+' دقيقة (فاضل '+nf(((x.remAtFireM||0)/1000).toFixed(1))+' كم)'):'ما اشتغلش'}</div>`;
   h+='<div style="margin-top:10px;font-weight:900;color:#0B5D52">المحطات:</div>';
   h+=x.stations.map(s2=>`<div style="padding:6px 0;border-bottom:1px solid #E6EBEE">✓ ${s2.name} <small style="color:#6B7A86">${s2.tAt?('وقف '+fmtT(s2.tAt)):('عدّى '+fmtT(s2.tPass))}</small></div>`).join('')||'<div>—</div>';
-  $('ldBody').innerHTML=h;$('ovLogDetail').classList.add('show')}
+  $('ldBody').innerHTML=h;showScreen('logDetail')}
 function logSummary(x){return 'رحلة قطاري 🚆\n'+x.originName+' ← '+x.destName+'\n'+fmtDT(x.startT)+' · المدة '+fmtDur(x.durationMin)+' · '+x.distanceKm+' كم\nالمحطات: '+x.stations.map(s2=>s2.name).join('، ')+'\nالمنبه: '+(x.alarmFired?'اشتغل قبل الوصول بـ '+x.alarmLeadMin+' دقيقة':'ما اشتغلش')}
-$('logBtn').onclick=()=>{renderLog();$('ovLog').classList.add('show')};
-$('logClose').onclick=()=>$('ovLog').classList.remove('show');
+
+
 $('logClear').onclick=()=>{if(confirm('تمسح سجل الرحلات كله؟')){try{localStorage.removeItem('qataryLog')}catch(e){}renderLog()}};
-$('ldClose').onclick=()=>$('ovLogDetail').classList.remove('show');
-$('ldDel').onclick=()=>{if(confirm('تمسح الرحلة دي من السجل؟')){try{localStorage.setItem('qataryLog',JSON.stringify(readLog().filter(x=>x.id!==logDetailId)))}catch(e){}$('ovLogDetail').classList.remove('show');renderLog()}};
+
+$('ldDel').onclick=()=>{if(confirm('تمسح الرحلة دي من السجل؟')){try{localStorage.setItem('qataryLog',JSON.stringify(readLog().filter(x=>x.id!==logDetailId)))}catch(e){}renderLog();showScreen('log')}};
 $('ldCopy').onclick=()=>{const x=readLog().find(y=>y.id===logDetailId);if(!x)return;const t=logSummary(x);if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(()=>setToast('اتنسخ ملخص الرحلة 📋',false,3000,true)).catch(()=>setToast('النسخ مش متاح هنا.',true,3000,true));else setToast('النسخ مش متاح هنا.',true,3000,true)};
 // ---------- demo (simulated trip, also used for testing) ----------
 function runDemo(speed,opts){opts=opts||{};if(destId==null)return;
@@ -655,4 +744,48 @@ window.__app={pick,runDemo,setSheet,update,setMin,endTrip,getState:()=>st,al,tr,
 // boot
 resize();renderRecents();renderChips();renderList();renderMin();requestAnimationFrame(frame);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+
+// ---------- 2.2.0: screens, side menu, online features ----------
+const SCR={home:'scrHome',picker:'scrPicker',log:'scrLog',logDetail:'scrLogDetail',settings:'scrSettings',about:'scrAbout'};
+function showScreen(name){Object.values(SCR).forEach(id=>{const el=$(id);if(el)el.style.display='none'});const el=$(SCR[name]);if(el)el.style.display='flex';
+ document.querySelectorAll('.drItem').forEach(b=>b.classList.toggle('on',b.dataset.go===name||(name==='logDetail'&&b.dataset.go==='log')));
+ if(name==='picker'){renderRecents();renderChips();renderList();setTimeout(()=>{try{$('q').focus()}catch(e){}},60)}
+ if(name==='log')renderLog();
+ if(name==='settings'){renderQSet();renderDataInfo()}
+ closeDrawer()}
+function openDrawer(){$('drawer').classList.add('open');$('scrim').style.display='block'}
+function closeDrawer(){$('drawer').classList.remove('open');$('scrim').style.display='none'}
+$('menuBtn').onclick=openDrawer;$('scrim').onclick=closeDrawer;
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>showScreen(b.dataset.go));
+$('destCard').onclick=()=>showScreen('picker');
+const SITE='https://mohamedabdellnaser.github.io/qatary/';
+function netSig(d){return d.stations.length+':'+d.stations.map(x=>x.id).join(',').length}
+function renderDataInfo(){const el=$('dataInfo');if(!el)return;let when='';try{when=localStorage.getItem('qNetAt')||''}catch(e){}
+ el.innerHTML='بيانات المحطات: '+nf(NETD.stations.length)+' محطة'+(when?'<br>آخر تحديث: '+when:'<br>البيانات المدمجة في التطبيق')+'<br>نسخة التطبيق: '+APP_VERSION}
+function rebuildNet(d){NETD=d;net=new QC.Net(d);tr=new QC.Tracker(net);S=net.S;if(destId!=null&&!S[destId]){destId=null;$('go').disabled=true;$('destCardT').textContent='اختر محطتك';$('sel').textContent='لسه ما اخترتش محطة'}renderRecents();renderFavs();renderRepeat();renderChips();renderList();renderDataInfo()}
+async function updateData(manual){if(!navigator.onLine){if(manual)setToast('مفيش نت دلوقتي — التحديث هيحصل أول ما النت يرجع.',true);return}
+ try{const r=await fetch(SITE+'net.json',{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();
+  if(!d||!Array.isArray(d.stations)||!Array.isArray(d.edges))throw 0;
+  if(netSig(d)!==netSig(NETD)){try{localStorage.setItem('qNet',JSON.stringify(d));localStorage.setItem('qNetAt',new Date().toLocaleDateString('ar-EG'))}catch(e){}
+   if(mode!=='live'){rebuildNet(d);setToast('اتحدثت بيانات المحطات ('+nf(d.stations.length)+' محطة).')}else setToast('فيه بيانات محطات جديدة — هتتطبق بعد الرحلة.')}
+  else if(manual)setToast('بيانات المحطات محدثة ('+nf(d.stations.length)+' محطة).');
+ }catch(e){if(manual)setToast('مقدرناش نوصل لخادم التحديثات دلوقتي.',true)}}
+let updUrl=null;
+async function checkUpdate(manual){if(!navigator.onLine){if(manual)setToast('مفيش نت دلوقتي.',true);return}
+ try{const r=await fetch(SITE+'version.json',{cache:'no-store'});if(!r.ok)throw 0;const v=await r.json();
+  if(v&&v.code>APP_CODE){updUrl=v.apk||(SITE+'qatary.apk');$('updTxt').textContent='فيه تحديث جديد لقطاري ('+v.version+')';$('updBanner').style.display='flex'}
+  else if(manual)setToast('انت على أحدث نسخة ('+APP_VERSION+').');
+ }catch(e){if(manual)setToast('مقدرناش نتحقق من التحديثات دلوقتي.',true)}}
+$('updGo').onclick=()=>{if(updUrl)window.open(updUrl,'_blank')};
+$('updDataBtn').onclick=()=>updateData(true);
+$('updAppBtn').onclick=()=>checkUpdate(true);
+const WX={0:'صافي ☀️',1:'صافي غالباً 🌤️',2:'غيوم جزئية ⛅',3:'غائم ☁️',45:'ضباب 🌫️',48:'ضباب 🌫️',51:'رذاذ خفيف 🌦️',53:'رذاذ 🌦️',55:'رذاذ 🌦️',61:'مطر خفيف 🌧️',63:'مطر 🌧️',65:'مطر غزير 🌧️',80:'زخات مطر 🌦️',81:'زخات مطر 🌧️',82:'زخات غزيرة 🌧️',95:'عاصفة رعدية ⛈️'};
+async function fetchWeather(){const el=$('wxLine');if(destId==null||!S[destId]){el.style.display='none';return}
+ if(!navigator.onLine){el.style.display='none';return}
+ try{const s=S[destId];const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+s.lat+'&longitude='+s.lon+'&current=temperature_2m,weather_code&timezone=Africa%2FCairo');if(!r.ok)throw 0;const d=await r.json();
+  const t=Math.round(d.current.temperature_2m),w=WX[d.current.weather_code]||'';
+  el.textContent='🌤️ الجو في '+label(s)+' دلوقتي: '+nf(t)+'° '+w;el.style.display='block';
+ }catch(e){el.style.display='none'}}
+addEventListener('online',()=>{updateData(false);checkUpdate(false);fetchWeather()});
+setTimeout(()=>{updateData(false);checkUpdate(false)},1200);
 </script></body></html>

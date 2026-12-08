@@ -1,5 +1,5 @@
 /* قطاري service worker — offline-first. Caches the whole app shell + data + fonts + icons on first load. */
-const CACHE = 'qatary-v2.1.0';
+const CACHE = 'qatary-v2.2.0';
 const ASSETS = [
   './',
   './index.html',
