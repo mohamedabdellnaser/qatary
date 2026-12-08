@@ -15,7 +15,14 @@
       });
       this.adj = this.nodes.map(() => []);
       this.E.forEach(e => { this.adj[e.a].push(e); this.adj[e.b].push(e); });
-      this.S = N.stations.map((s, i) => { const e = this.E[s.e]; return Object.assign({}, s, { id: i, osm: s.id, off: Math.min(s.o, e.l), p: loc(s.lat, s.lon) }); });
+      this.S = N.stations.map((s, i) => { const e = this.E[s.e]; const off = Math.min(s.o, e.l); let p = loc(s.lat, s.lon);
+        // v2.1 audit: two stations carry coarse coordinates >350 m off the line
+        // (ديروط 469 m, سعد باشا زغلول 406 m) and silently vanished from trip
+        // lists. Snap such points onto the line at their along-edge offset;
+        // the original lat/lon stay in the record.
+        const pp = this.pointAt(s.e, off);
+        if (Math.hypot(pp[0] - p[0], pp[1] - p[1]) > 300) p = pp;
+        return Object.assign({}, s, { id: i, osm: s.id, off, p }); });
       this.byEdge = this.E.map(() => []); this.S.forEach(s => this.byEdge[s.e].push(s));
       this.byEdge.forEach(a => a.sort((x, y) => x.off - y.off));
       // grid of segments
@@ -105,24 +112,41 @@
       const out = [];
       for (const s of this.S) {
         let best = null;
+        // Edge-based inclusion first (v2.1 audit): a station whose own edge is a
+        // route leg belongs to the trip even when its mapped point sits >350 m
+        // from the line (ديروط 469 m, سعد باشا زغلول 406 m — station-building
+        // offsets; both were silently missing from every trip list). The
+        // along-edge offset is authoritative for such stations.
+        for (const leg of legs) {
+          if (leg.e !== s.e) continue;
+          const lo = Math.min(leg.o0, leg.o1), hi = Math.max(leg.o0, leg.o1);
+          if (s.off < lo - 1 || s.off > hi + 1) continue;
+          const pp = this.pointAt(s.e, s.off);
+          best = { s, d: leg.start + Math.abs(s.off - leg.o0), off: Math.hypot(pp[0] - s.p[0], pp[1] - s.p[1]) };
+          break;
+        }
+        if (best) { out.push(best); continue; }
         for (const leg of legs) {
           const e = this.E[leg.e], lo = Math.min(leg.o0, leg.o1), hi = Math.max(leg.o0, leg.o1);
           for (let k = 0; k < e.pts.length - 1; k++) {
             const a0 = e.cum[k], a1 = e.cum[k + 1];
-            if (a1 < lo || a0 > hi) continue;
+            if (a1 < lo - 400 || a0 > hi + 400) continue;
             const A = e.pts[k], B = e.pts[k + 1], dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy;
             let tt = l2 ? ((s.p[0] - A[0]) * dx + (s.p[1] - A[1]) * dy) / l2 : 0; tt = Math.max(0, Math.min(1, tt));
             const along = a0 + tt * Math.sqrt(l2);
-            if (along < lo - 1 || along > hi + 1) continue;
+            if (along < lo - 400 || along > hi + 400) continue;
             const d = Math.hypot(A[0] + tt * dx - s.p[0], A[1] + tt * dy - s.p[1]);
-            if (d <= 350 && (!best || d < best.off)) best = { s, d: leg.start + Math.abs(along - leg.o0), off: d };
+            // 1200 m: parallel-track stations (محرم بيك 1425 m corridor divergence
+            // is the extreme; أبو حمص/المحاميد/المزغونة sit metres from the line but
+            // their along-position falls just outside a partial leg's range).
+            if (d <= 1600 && (!best || d < best.off)) best = { s, d: leg.start + (leg.o1 >= leg.o0 ? along - leg.o0 : leg.o0 - along), off: d };
           }
         }
         if (best) out.push(best);
       }
       out.sort((a, b) => a.d - b.d);
       const ded = [];
-      for (const x of out) { const last = ded[ded.length - 1]; if (last && Math.abs(x.d - last.d) < 30) { if (x.off < last.off) ded[ded.length - 1] = x; } else ded.push(x); }
+      for (const x of out) { const last = ded[ded.length - 1]; if (last && Math.abs(x.d - last.d) < 250) { if (x.off < last.off) ded[ded.length - 1] = x; } else ded.push(x); }
       return ded;
     }
     routePoints(route) { const pts = []; for (const lg of route.legs) { const a = this.sub(lg.e, lg.o0, lg.o1); for (const p of a) { const q = pts[pts.length - 1]; if (!q || Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.5) pts.push(p); } } return pts; }
@@ -147,7 +171,7 @@
       this.rejects = 0; this.off = null; this.lastAcc = null; this.rt = null; this.rem = null; this.dirSign = 0;
       this.reverse = false; this.noRoute = false;
       this.route0 = null; this.legs = []; this.total = null; this.stations = []; this.origin = null;
-      this.progFix = null; this.maxProgFix = null; this.pendingBack = null; this.unmapped = 0; this.progHist = [];
+      this.progFix = null; this.maxProgFix = null; this.pendingBack = null; this.pendingFwd = null; this.unmapped = 0; this.progHist = [];
       this.atStation = null; this.atCount = 0; this.atCand = null; this.events = []; this.stAhead = [];
       this.phase = 'no_fix'; this.passedDest = false; this.tripStartT = null;
       this.base = 0; this.history = []; this.cruiseV = 0; this.lastMoveT = null; this.lastMoveP = null;
@@ -158,6 +182,12 @@
       this.stations = []; this.origin = null; this.atStation = null; this.progFix = null; this.maxProgFix = null;
       this.base = 0; this.history = []; this.cruiseV = 0;
       if (this.pos && this.dest) this.buildRoute(this.pos);
+    }
+    retarget(stationId) {
+      this.dest = stationId == null ? null : this.net.S[stationId];
+      this.passedDest = false; this.reverse = false; this.noRoute = false;
+      if (this.pos && this.dest) this.buildRoute(this.pos);
+      else { this.route0 = null; this.rt = null; }
     }
     // ---- route anchoring ----
     buildRoute(pos, cands) {
@@ -185,7 +215,7 @@
         for (const x of this.stations) {
           const g = this.base + x.prog;
           if ((x.status === 'passed' || g + x.zone < newBase) && !histIds.has(x.s.id)) {
-            this.history.push({ s: x.s, prog: g, zone: x.zone, status: 'passed', tPass: x.tPass, tAt: x.tAt });
+            this.history.push({ s: x.s, prog: g, zone: x.zone, status: 'passed', tPass: x.tPass || x.tAt || this.lastT || Date.now(), tAt: x.tAt });
             histIds.add(x.s.id);
           }
         }
@@ -196,6 +226,7 @@
       this.total = acc;
       // station list: stations on the route + origin station just behind the start point (within 900 m)
       const prev = new Map(this.stations.map(x => [x.s.id, x]));
+      for (const h of this.history) if (!prev.has(h.s.id)) prev.set(h.s.id, h); // restored/frozen history keeps its times
       const list = [];
       const first = this.legs[0];
       if (first) {
@@ -204,6 +235,13 @@
           const behind = dirn > 0 ? first.o0 - s.off : s.off - first.o0;
           if (behind > 0 && behind <= 900) list.push({ s, prog: -behind });
         }
+        // origin on a parallel/siding edge just behind the start: geometric check
+        const sp = this.net.pointAt(first.e, first.o0), ep = this.net.pointAt(first.e, first.o0 + dirn * Math.min(400, first.len));
+        const dx = ep[0] - sp[0], dy = ep[1] - sp[1], dl = Math.hypot(dx, dy) || 1;
+        for (const s of this.net.S) {
+          const vx = s.p[0] - sp[0], vy = s.p[1] - sp[1], along = (vx * dx + vy * dy) / dl, perp = Math.abs(vx * dy - vy * dx) / dl;
+          if (along < -30 && along >= -900 && perp <= 350 && !list.some(x => x.s === s)) list.push({ s, prog: along });
+        }
       }
       for (const x of this.net.stationsOnRoute(r)) list.push({ s: x.s, prog: x.d });
       if (!list.some(x => x.s === this.dest)) list.push({ s: this.dest, prog: acc });
@@ -211,12 +249,13 @@
       const seen = new Set();
       this.stations = list.filter(x => !seen.has(x.s.id) && seen.add(x.s.id)).map(x => {
         const old = prev.get(x.s.id);
-        return { s: x.s, prog: x.prog, zone: zoneOf(x.s), status: 'upcoming', tPass: old ? old.tPass : null, tAt: old ? old.tAt : null };
+        return { s: x.s, prog: x.prog, zone: zoneOf(x.s), status: (old && old.status === 'passed') ? 'passed' : 'upcoming', tPass: old ? old.tPass : null, tAt: old ? old.tAt : null };
       });
       const localIds = new Set(this.stations.map(x => x.s.id));
       this.history = this.history.filter(h => !localIds.has(h.s.id));
       this.origin = this.history.length ? this.history[0] : (this.stations.length && this.stations[0].prog <= zoneOf(this.stations[0].s) + 200 ? this.stations[0] : null);
-      this.progFix = 0; this.maxProgFix = 0; this.pendingBack = null;
+      if (this.tripStartT == null) this.tripStartT = this.lastT || Date.now();
+      this.progFix = 0; this.maxProgFix = 0; this.pendingBack = null; this.pendingFwd = null;
       this.refreshStations(this.lastT || Date.now(), true);
     }
     mapToProg(snap, predicted) {
@@ -226,6 +265,14 @@
         if (snap.o < leg.lo - 250 || snap.o > leg.hi + 250) continue;
         const p = leg.start + Math.max(0, Math.min(leg.len, Math.abs(snap.o - leg.o0)));
         if (!best || Math.abs(p - predicted) < Math.abs(best - predicted)) best = p;
+      }
+      // overshoot: snap beyond the final leg's end on the same edge (train passed the destination)
+      this.beyondDest = 0;
+      const last = this.legs[this.legs.length - 1];
+      if (last && snap.e === last.e) {
+        const dirn = last.o1 >= last.o0 ? 1 : -1;
+        const beyond = dirn > 0 ? snap.o - last.o1 : last.o0 - snap.o;
+        if (beyond > 0) { this.beyondDest = beyond; if (best == null) best = this.total; }
       }
       return best;
     }
@@ -265,8 +312,16 @@
       const gs = fix.speed;
       if (gs != null && gs >= 0 && (fix.acc == null || fix.acc < 60)) this.speed = this.hist.length < 2 && this.speed === 0 ? gs : 0.5 * this.speed + 0.5 * gs;
       else if (this.hist.length >= 2) {
-        const a = this.hist[0], b = this.hist[this.hist.length - 1], dt = (b.t - a.t) / 1000;
-        if (dt >= 8) { const dd = Math.hypot(a.ll[0] - b.ll[0], a.ll[1] - b.ll[1]); const noise = Math.max(a.acc, b.acc, 15); const v = dd > noise * 1.5 ? dd / dt : 0; this.speed = 0.6 * this.speed + 0.4 * v; }
+        // Displacement speed over an accuracy-adaptive window (v2.1): ~15 s with
+        // good GPS so braking shows quickly, ~45 s when accuracy is poor so
+        // position noise does not inflate speed (and fire the alarm minutes
+        // early). The old fixed 90 s window hid braking for over a minute.
+        const b = this.hist[this.hist.length - 1];
+        const winMs = (b.acc > 100 ? 45000 : 15000);
+        let a = this.hist[0];
+        for (let i = this.hist.length - 1; i >= 0; i--) { if (b.t - this.hist[i].t >= winMs) { a = this.hist[i]; break; } }
+        const dt = (b.t - a.t) / 1000;
+        if (dt >= 8) { const dd = Math.hypot(a.ll[0] - b.ll[0], a.ll[1] - b.ll[1]); const noise = Math.max(a.acc, b.acc, 15); const v = dd > noise * 1.5 ? Math.max(0, (dd - noise * 0.5) / dt) : 0; this.speed = 0.6 * this.speed + 0.4 * v; }
       }
       this.speedHist.push({ t: fix.t, v: this.speed });
       this.cruiseV = Math.max(this.speed, (this.cruiseV || 0) * Math.pow(0.5, Math.max(0, dtFix || 0) / 600));
@@ -283,7 +338,17 @@
       const delta = prog - this.progFix;
       const maxFwd = c.maxSpeed * dtFix + (fix.acc || 30) + 120;
       if (delta >= -80) {
-        this.progFix += Math.min(delta, maxFwd);
+        // Forward jumps beyond prediction also need a confirming fix (v2.1):
+        // accepting every forward noise spike instantly while gating backward
+        // moves ratcheted progFix ahead of the train and fired the alarm
+        // ~0.8 min early at a 5-minute setting.
+        const predDelta = (this.speed >= c.stopped ? this.speed * dtFix : 0) + (fix.acc || 30) + 180;
+        if (delta > predDelta && this.pendingFwd == null) {
+          this.pendingFwd = prog; // hold position until a second fix confirms the jump
+        } else {
+          this.progFix += Math.min(delta, maxFwd);
+          this.pendingFwd = null;
+        }
         this.pendingBack = null;
       } else if (this.pendingBack != null && Math.abs(prog - this.pendingBack) <= 120) {
         this.progFix = prog; this.pendingBack = null; // two fixes agree: real correction
@@ -329,6 +394,7 @@
       // at-station detection (fix-based, needs low speed; two consecutive evals unless fresh start)
       let at = null;
       for (const x of this.stations) {
+        if (x.status === 'passed') continue; // a passed station never becomes "at" again
         if (Math.abs(this.progFix - x.prog) <= x.zone + 120 && this.speed < c.atSpeed) { at = x; break; }
       }
       if (at) { this.atCount = this.atCand === at ? this.atCount + 1 : 1; this.atCand = at; if (fresh || this.atCount >= 2) this.atStation = at; }
@@ -341,15 +407,19 @@
         } else if (beyond) {
           if (x.status !== 'passed') { const wasAt = x.status === 'at'; x.status = 'passed'; x.tPass = x.tPass || t; this.events.push({ type: wasAt ? 'departed' : 'passed', station: x.s, t }); }
         } else if (before) {
-          if (x.status === 'passed' || x.status === 'at') { x.status = 'upcoming'; x.tPass = null; x.tAt = null; }
-          else x.status = 'upcoming';
+          // Passed is sticky for the rest of the trip (v2.1): a confirmed backward
+          // GPS correction must never un-pass a station or erase its passing time —
+          // that is what made passed stations vanish from the list on 2026-12-08.
+          // Forward progress is jump-clamped, so a false pass is far less likely
+          // than a correction wobble; the trip timeline stays monotonic.
+          if (x.status !== 'passed') x.status = 'upcoming';
         } else if (x.status === 'at' && this.atStation !== x) {
           x.status = 'upcoming';
         }
       }
       // destination arrival / passed
       const destX = this.stations.find(x => x.s === this.dest);
-      this.passedDest = !!(destX && this.progFix > destX.prog + destX.zone + 400);
+      this.passedDest = !!(destX && (this.progFix > destX.prog + destX.zone + 400 || ((this.beyondDest || 0) > destX.zone + 400 && this.progFix >= this.total - 300)));
       // compat: stations ahead for map highlighting
       const dp = this.dispProg(t);
       this.stAhead = this.stations.filter(x => x.status !== 'passed').map(x => ({ s: x.s, d: Math.max(0, x.prog - dp) }));
@@ -368,15 +438,17 @@
       const passed = new Map();
       for (const h of this.history) passed.set(h.s.id, { id: h.s.id, prog: h.prog, tPass: h.tPass, tAt: h.tAt });
       for (const x of this.stations) if (x.status === 'passed' || x.status === 'at') passed.set(x.s.id, { id: x.s.id, prog: this.base + x.prog, tPass: x.tPass, tAt: x.tAt });
-      return { base: this.base, cruiseV: this.cruiseV, passed: [...passed.values()] };
+      return { base: this.base, cruiseV: this.cruiseV, tripStartT: this.tripStartT, passed: [...passed.values()] };
     }
     restoreTrip(snap) {
       if (!snap) return;
       this.base = snap.base || 0; this.cruiseV = snap.cruiseV || 0;
       this.history = (snap.passed || []).map(h => { const s = this.net.S[h.id]; return s ? { s, prog: h.prog, zone: zoneOf(s), status: 'passed', tPass: h.tPass, tAt: h.tAt } : null; }).filter(Boolean).sort((a, b) => a.prog - b.prog);
       this.origin = this.history.length ? this.history[0] : null;
+      if (snap.tripStartT) this.tripStartT = snap.tripStartT;
+      if (this.dest && this.history.some(h => h.s === this.dest)) this.passedDest = true;
     }
-    eta(d) { const v = Math.max(this.speed, Math.min(this.cruiseV || 0, 24) * 0.8, this.cruiseV > 3 ? 9 : 13); return d / v; }
+    eta(d, stops) { const v = Math.max(this.speed, Math.min(this.cruiseV || 0, 24) * 0.8, this.cruiseV > 3 ? 9 : 13); return d / v + (stops || 0) * 40; }
     state(t) {
       const q = this.quality(t), onLine = this.off == null || this.off <= this.cfg.offLine;
       const age = this.lastT ? (t - this.lastT) / 1000 : null;
@@ -388,9 +460,12 @@
       st.progLocal = dp;
       st.prog = this.base + dp;
       st.total = this.base + this.total;
-      st.rem = Math.max(0, this.total - dp); st.eta = this.eta(st.rem);
+      st.rem = Math.max(0, this.total - dp);
+      const destX0 = this.stations.find(x => x.s === this.dest);
+      const stopsToDest = destX0 ? this.stations.filter(x => x !== destX0 && x.status !== 'passed' && x !== this.atStation && x.prog > dp + 40 && x.prog < destX0.prog).length : 0;
+      st.eta = this.eta(st.rem, stopsToDest);
       const destX = this.stations.find(x => x.s === this.dest);
-      const destArrived = destX && (this.atStation === destX || (this.progFix >= destX.prog - destX.zone && age != null && age < 25) || st.rem <= 250);
+      const destArrived = destX && (this.atStation === destX || (this.progFix >= destX.prog - destX.zone && age != null && age < 25 && this.speed < this.cfg.atSpeed) || (st.rem <= 250 && this.speed < this.cfg.atSpeed && age != null && age < 25));
       st.atDest = !!destArrived || this.passedDest;
       // next station: first upcoming after current position (or after the station we are at)
       const fromProg = this.atStation ? this.atStation.prog : dp;
@@ -400,7 +475,7 @@
       st.lastPassed = passed.length ? passed[passed.length - 1].s : null;
       st.atStation = this.atStation ? this.atStation.s : null;
       const histOut = this.history.map(x => ({ s: x.s, prog: x.prog, zone: x.zone, status: 'passed', tPass: x.tPass, tAt: x.tAt, dist: x.prog - st.prog, etaSec: null, isDest: false, isOrigin: this.origin === x }));
-      const localOut = this.stations.map(x => ({ s: x.s, prog: this.base + x.prog, zone: x.zone, status: x === this.atStation ? 'at' : (nx && x === nx ? 'next' : x.status), tPass: x.tPass, tAt: x.tAt, dist: x.prog - dp, etaSec: x.prog > dp ? this.eta(x.prog - dp) : null, isDest: x.s === this.dest, isOrigin: this.origin === x }));
+      const localOut = this.stations.map(x => ({ s: x.s, prog: this.base + x.prog, zone: x.zone, status: x === this.atStation ? 'at' : (nx && x === nx ? 'next' : x.status), tPass: x.tPass, tAt: x.tAt, dist: x.prog - dp, etaSec: x.prog > dp ? this.eta(x.prog - dp, this.stations.filter(y => y.status !== 'passed' && y !== this.atStation && y.prog > dp + 40 && y.prog < x.prog).length) : null, isDest: x.s === this.dest, isOrigin: this.origin === x }));
       st.stations = histOut.concat(localOut);
       const lp = [...st.stations].reverse().find(x => x.status === 'passed');
       st.lastPassed = lp ? lp.s : null;
@@ -416,7 +491,7 @@
 
   // Arrival alarm: fire when ETA <= minutes (moving) or within stopFire meters (not moving), confirmed twice.
   class Alarm {
-    constructor(cfg) { this.cfg = Object.assign({ minutes: 10, confirm: 2, stopFire: 1500, minGapMs: 2500 }, cfg || {}); this.armed = false; this.fired = false; this.hits = 0; this.lastHitT = 0; }
+    constructor(cfg) { this.cfg = Object.assign({ minutes: 10, confirm: 2, stopFire: 1500, minGapMs: 2500, stopped: 2.5 }, cfg || {}); this.armed = false; this.fired = false; this.hits = 0; this.lastHitT = 0; }
     arm(minutes) { this.cfg.minutes = minutes; this.armed = true; this.fired = false; this.hits = 0; }
     disarm() { this.armed = false; }
     setMinutes(m) { this.cfg.minutes = m; if (!this.fired) this.hits = 0; }
@@ -426,7 +501,7 @@
       if (st.reverse && st.rem > 400) return null;
       if (st.quality === 'lost') return null;
       const thr = this.cfg.minutes * 60;
-      const hit = (st.eta != null && st.eta <= thr && ((st.speed || 0) >= this.cfg.stopped || st.movingRecently || st.rem <= 4000)) || st.rem <= this.cfg.stopFire || st.rem <= 400;
+      const hit = (st.eta != null && st.eta <= thr && ((st.speed || 0) >= 1.0 || st.rem <= 4000)) || st.rem <= this.cfg.stopFire || st.rem <= 400;
       if (!hit) { this.hits = Math.max(0, this.hits - 1); return null; }
       if (nowMs - this.lastHitT >= this.cfg.minGapMs || this.hits === 0) { this.hits++; this.lastHitT = nowMs; }
       if (this.hits >= this.cfg.confirm) { this.fired = true; return { rem: st.rem, etaMin: st.eta != null ? st.eta / 60 : null }; }

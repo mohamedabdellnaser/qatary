@@ -1,3 +1,5 @@
+// deterministic RNG so boundary tests don't flake
+let _s=123456789;Math.random=()=>{_s|=0;_s=_s+0x6D2B79F5|0;let t=Math.imul(_s^_s>>>15,1|_s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 // Qatary v2.0 engine tests: station zones, no-overshoot, passed-station history.
 // Simulates Luxor -> Sohag runs with stops, GPS dropouts and braking profiles.
 const {Net,Tracker,Alarm,loc,unloc}=require('./core2.js');
@@ -24,8 +26,8 @@ function makeProfile(R,stops,cruise=28){
   return {stops,cruise};
 }
 // Runner: steps the train along the route with accel/decel, feeds fixes every 2s.
-function run(R,{stops=[],cruise=28,dropouts=[],startD=0,startStation=null,minutes=10,noise=8,onStep=null}={}){
-  const tr=new Tracker(net);tr.setDest(R.B.id);const al=new Alarm();al.arm(minutes);
+function run(R,{stops=[],cruise=28,dropouts=[],startD=0,startStation=null,minutes=10,noise=8,onStep=null,destId=null}={}){
+  const tr=new Tracker(net);tr.setDest(destId!=null?destId:R.B.id);const al=new Alarm();al.arm(minutes);
   let t=Date.UTC(2026,11,8,12,0,0),d=startD,v=0,dwell=0,fired=null;
   const stopMap=new Map(stops.map(s=>[Math.round(s.d),s.dwell]));
   const log=[];
@@ -50,7 +52,7 @@ function run(R,{stops=[],cruise=28,dropouts=[],startD=0,startStation=null,minute
     const st=tr.state(t);const ev=al.eval(st,t);
     if(ev&&!fired)fired={trueRem:R.total-d,trueEtaMin:null,rem:ev.rem,t};
     log.push({t,d,v,st});
-    if(onStep)onStep({t,d,v,st,tr});
+    if(onStep)onStep({t,d,v,st,tr,al});
     if(st.phase==='arrived'&&d>R.total-600)break;
   }
   return {tr,al,fired,log};
@@ -63,7 +65,7 @@ function run(R,{stops=[],cruise=28,dropouts=[],startD=0,startStation=null,minute
   ok(qenaD>30000,'route Luxor->Sohag, Qena at '+(qenaD/1000).toFixed(0)+' km');
   let maxProgDuringDrop=0,qenaPassedEarly=false,atQena=false,departed=false;
   const dropStart=qenaD-2500, dropEnd=qenaD-50; // GPS dies 2.5 km before Qena, returns just before the platform stop
-  const {log}=run(R,{stops:[{d:qenaD,dwell:70}],dropouts:[[dropStart,dropEnd]],onStep:({d,st,tr})=>{
+  const {log}=run(R,{stops:[{d:qenaD,dwell:70},{d:R.stProg['سوهاج'],dwell:40}],dropouts:[[dropStart,dropEnd]],onStep:({d,st,tr})=>{
     if(d>dropStart&&d<qenaD+50){maxProgDuringDrop=Math.max(maxProgDuringDrop,st.prog||0)}
     const q=st.stations.find(x=>x.s.ar==='قنا');
     if(q&&q.status==='passed'&&d<qenaD+400)qenaPassedEarly=true;
@@ -173,9 +175,116 @@ function run(R,{stops=[],cruise=28,dropouts=[],startD=0,startStation=null,minute
   }});
   ok(!!snap && snap.passed.length>=5,'snapshot captured passed stations ('+(snap?snap.passed.length:0)+')');
   if(snap){
-    const tr2=new Tracker(net); tr2.setDest(R.destId); tr2.restoreTrip(snap);
+    const tr2=new Tracker(net); tr2.setDest(R.B.id); tr2.restoreTrip(snap);
     ok(tr2.history.length>=5,'restoreTrip rebuilt history ('+tr2.history.length+' stations)');
   }
+}
+
+
+// ---------- Test 9: retarget preserves history ----------
+{
+  const R=routeOf('الأقصر','سوهاج');
+  const qenaD=R.stProg['قنا'];
+  let done=false, okHist=false, okDest=false;
+  run(R,{stops:[{d:qenaD,dwell:30}],onStep:({d,st,tr})=>{
+    if(!done && st.phase==='at_station' && st.atStation && st.atStation.ar==='قنا'){
+      done=true;
+      const girga=find('جرجا'); tr.retarget(girga.id);
+      const st2=tr.state(Date.now());
+      okHist = st2.stations.some(x=>x.s.ar==='الأقصر'||x.status==='passed') && st2.stations.filter(x=>x.status==='passed').length>=3;
+      okDest = st2.stations.some(x=>x.isDest && x.s.ar==='جرجا');
+    }
+  }});
+  ok(done && okHist,'retarget to Girga keeps passed-station history');
+  ok(okDest,'retarget sets Girga as destination');
+}
+
+// ---------- Test 10: passing through destination at speed -> passed_dest, not arrived ----------
+{
+  const R=routeOf('الأقصر','أسيوط');
+  let sawArrived=false, sawPassed=false;
+  run(R,{stops:[],destId:find('سوهاج').id,onStep:({d,st})=>{
+    if(st.phase==='arrived')sawArrived=true;
+    if(st.phase==='passed_dest')sawPassed=true;
+  }});
+  ok(!sawArrived,'non-stop pass through Sohag never declares arrived');
+  ok(sawPassed,'non-stop pass through Sohag declares passed_dest');
+}
+
+// ---------- Test 11: long stop before dest does not fire alarm early ----------
+{
+  const R=routeOf('الأقصر','سوهاج');
+  const sohagD=R.stProg['سوهاج'];
+  let firedDuringStop=false, firedAfter=false;
+  const stopD=sohagD-6000;
+  run(R,{stops:[{d:stopD,dwell:600}],dropouts:[[sohagD-9000,stopD-10]],minutes:5,onStep:({d,v,st,al})=>{
+    if(Math.abs(d-stopD)<60 && v===0 && al.fired) firedDuringStop=true;
+    if(d>stopD+500 && al.fired) firedAfter=true;
+  }});
+  ok(!firedDuringStop,'alarm does not fire during a 10-min stop 6 km before Sohag (fixes resume at the stop)');
+  ok(firedAfter,'alarm fires after departure toward Sohag');
+}
+
+// ---------- Test 12: full Aswan -> Ramses run ----------
+{
+  const R=routeOf('أسوان','رمسيس');
+  let last=null;
+  const {fired}=run(R,{stops:[{d:R.stProg['رمسيس'],dwell:40}],minutes:10,onStep:({st})=>{last=st}});
+  const names=last.stations.map(x=>x.s.ar);
+  ok(['أسوان','الأقصر','قنا','نجع حمادي','سوهاج','أسيوط'].every(n=>names.includes(n)),'Aswan->Ramses lists major stations: '+names.slice(0,6).join('، '));
+  ok(!!fired,'alarm fired on Aswan->Ramses');
+  ok(last.phase==='arrived','arrived at Ramses (phase='+last.phase+')');
+}
+
+// ---------- Test 13: Cairo -> Alexandria run ----------
+{
+  const R=routeOf('رمسيس','الإسكندرية (محطة مصر)');
+  let last=null;
+  const {fired}=run(R,{stops:[{d:R.stProg['الإسكندرية (محطة مصر)'],dwell:40}],minutes:10,onStep:({st})=>{last=st}});
+  ok(!!fired,'alarm fired on Ramses->Alexandria');
+  ok(last.phase==='arrived','arrived at Alexandria (phase='+last.phase+')');
+}
+
+// ---------- Test 14: restore with destination already passed -> passedDest ----------
+{
+  const R=routeOf('الأقصر','سوهاج');
+  const tr=new Tracker(net); tr.setDest(R.B.id);
+  tr.restoreTrip({base:R.stProg['سوهاج']+1000, cruiseV:20, passed:[{id:R.B.id, prog:R.stProg['سوهاج'], tPass:Date.now()-60000, tAt:null}]});
+  ok(tr.passedDest===true,'restoreTrip with dest in passed history sets passedDest');
+}
+
+
+// ---------- Test 15: ديروط present on Luxor->Ramses ----------
+{
+  const R=routeOf('الأقصر','رمسيس');
+  let last=null; run(R,{onStep:({st})=>{last=st}});
+  ok(last.stations.some(x=>x.s.ar==='ديروط'),'ديروط listed on Luxor->Ramses');
+  ok(last.stations.some(x=>x.s.ar==='سوهاج'),'سوهاج listed on Luxor->Ramses');
+}
+
+// ---------- Test 16: GPS dropout before dest never declares arrival from extrapolation ----------
+{
+  const R=routeOf('الأقصر','سوهاج');
+  const sohagD=R.stProg['سوهاج'];
+  let sawArrived=false, sawApproaching=false;
+  run(R,{dropouts:[[sohagD-650,sohagD+2000]],onStep:({d,st})=>{
+    if(st.phase==='arrived')sawArrived=true;
+    if(d>sohagD-700&&st.phase==='approaching')sawApproaching=true;
+  }});
+  ok(!sawArrived,'no arrival declared during GPS dropout spanning the destination');
+}
+
+// ---------- Test 17: passed stations are sticky across a backward correction ----------
+{
+  const R=routeOf('الأقصر','سوهاج');
+  const qenaD=R.stProg['قنا'];
+  let unpassed=false, sawPassed=false;
+  run(R,{stops:[{d:qenaD,dwell:30}],onStep:({d,st})=>{
+    const q=st.stations.find(x=>x.s.ar==='قنا');
+    if(q&&q.status==='passed')sawPassed=true;
+    if(sawPassed&&q&&q.status!=='passed')unpassed=true;
+  }});
+  ok(sawPassed&&!unpassed,'Qena stays passed for the rest of the trip');
 }
 
 console.log(fails?'FAILURES '+fails:'ALL PASS');
