@@ -128,5 +128,55 @@ function run(R,{stops=[],cruise=28,dropouts=[],startD=0,startStation=null,minute
   ok(!skipped,'next station stays Qena while approaching it (no skip to أولاد عمر)');
 }
 
+
+// ---------- Test 6: re-anchor preserves passed stations + totals (Girga report) ----------
+{
+  const R=routeOf('الأقصر','سوهاج');
+  const girgaD=R.stProg['جرجا'];
+  let checked=false, histOk=false, totalOk=false, progOk=false;
+  run(R,{stops:[{d:girgaD,dwell:40}],onStep:({d,st,tr})=>{
+    if(!checked && st.phase==='at_station' && st.atStation && st.atStation.ar==='جرجا'){
+      checked=true;
+      const totalBefore=st.total, progBefore=st.prog;
+      tr.buildRoute(tr.pos); // force re-anchor at Girga
+      const st2=tr.state(Date.now());
+      const names=st2.stations.map(x=>x.s.ar);
+      histOk = names.includes('قنا') && names.includes('نجع حمادي') && st2.stations.find(x=>x.s.ar==='قنا').status==='passed';
+      totalOk = Math.abs(st2.total-totalBefore)<50;
+      progOk = Math.abs(st2.prog-progBefore)<300;
+    }
+  }});
+  ok(checked,'reached Girga at_station for re-anchor test');
+  ok(histOk,'passed stations survive re-anchor (قنا/نجع حمادي still listed as passed)');
+  ok(totalOk,'trip total preserved across re-anchor');
+  ok(progOk,'travelled distance preserved across re-anchor');
+}
+
+// ---------- Test 7: ETA while stopped uses cruise speed, not crawl ----------
+{
+  const R=routeOf('الأقصر','سوهاج');
+  const girgaD=R.stProg['جرجا'];
+  let etaMin=null;
+  run(R,{stops:[{d:girgaD,dwell:60}],onStep:({d,st})=>{
+    if(st.phase==='at_station' && st.atStation && st.atStation.ar==='جرجا' && st.eta!=null) etaMin=st.eta/60;
+  }});
+  ok(etaMin!=null && etaMin>18 && etaMin<70,'stopped-at-Girga ETA to Sohag sane ('+(etaMin?etaMin.toFixed(0):'?')+' min for ~35 km)');
+}
+
+// ---------- Test 8: snapshot/restore keeps history ----------
+{
+  const R=routeOf('الأقصر','سوهاج');
+  const girgaD=R.stProg['جرجا'];
+  let snap=null;
+  const {tr}=run(R,{stops:[{d:girgaD,dwell:30}],onStep:({d,st,tr})=>{
+    if(!snap && st.phase==='at_station' && st.atStation && st.atStation.ar==='جرجا') snap=tr.snapshot();
+  }});
+  ok(!!snap && snap.passed.length>=5,'snapshot captured passed stations ('+(snap?snap.passed.length:0)+')');
+  if(snap){
+    const tr2=new Tracker(net); tr2.setDest(R.destId); tr2.restoreTrip(snap);
+    ok(tr2.history.length>=5,'restoreTrip rebuilt history ('+tr2.history.length+' stations)');
+  }
+}
+
 console.log(fails?'FAILURES '+fails:'ALL PASS');
 process.exit(fails?1:0);
